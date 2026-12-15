@@ -1,0 +1,8 @@
+{
+  "name": "THE ART OF AUTOMOTIVE — AOA",
+  "description": "Luxury automotive design and performance engineering studio showcase — where precision engineering meets editorial emotion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

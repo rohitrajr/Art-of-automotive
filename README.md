@@ -1,11 +1,31 @@
-<div align="center">
+# THE ART OF AUTOMOTIVE (AOA)
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+A scroll-choreographed luxury automotive studio showcase built with React, TypeScript, Tailwind CSS v4, GSAP (ScrollTrigger + MotionPathPlugin), and Lenis smooth scrolling.
 
-  <h1>Built with AI Studio</h2>
+## Features
+- **Hero Reveal**: Pinned scroll car glide, proportional spoke-wheel rotation, headlight illumination mask over typography, velocity-reactive SVG light trails, and desktop mouse parallax.
+- **About AOA**: Circular clip-path expansion from the orange sun, 3-layer scroll crossfade gallery, and animated counters.
+- **Services & Collection**: Sticky stacking service cards with custom SVG metallic artwork and a pinned horizontal-scroll vehicle showcase with parallax numerals and 3D perspective tilt.
+- **The Drive & Engineering**: GSAP MotionPath circuit route with milestone popups and an interactive 3-layer exploded car schematic with rolling digital odometer readouts.
+- **Cinematic Experience & Global HUD**: Scroll-driven dark-mode theme transition (`#F5F1EA` to `#111111`), tunnel-vision zoom, opposite-direction marquees, top progress bar, right-edge speedometer (`0–300 km/h`), rolling section counter (`01 / 11`), and reduced-motion accessibility fallbacks.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## Getting Started
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+1. **Install dependencies**
+   ```bash
+   npm install
+   ```
 
-</div>
+2. **Start development server**
+   ```bash
+   npm run dev
+   ```
+
+3. **Type-check & production build**
+   ```bash
+   npm run lint
+   npm run build
+   ```
+
+## Swapping Photography
+All image assets are centralized in `src/config/images.ts` so you can replace any path or URL in one place.

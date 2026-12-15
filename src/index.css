@@ -1,0 +1,239 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ivory: #f5f1ea;
+  --color-ivory-surface: #ece6dc;
+  --color-ink: #111111;
+  --color-muted: #5a5751;
+  --color-orange: #f45116;
+  --color-orange-hover: #d9410b;
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --radius-card: 1.875rem;
+  --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+:root {
+  --aoa-bg: #f5f1ea;
+  --aoa-surface: #ffffff;
+  --aoa-surface-alt: #ece6dc;
+  --aoa-ink: #111111;
+  --aoa-muted: #5c5852;
+  --aoa-border: rgba(17, 17, 17, 0.11);
+  --aoa-orange: #f45116;
+  --aoa-orange-soft: rgba(244, 81, 22, 0.14);
+  --aoa-shadow-card: 0 24px 60px -20px rgba(17, 17, 17, 0.12);
+  --aoa-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Smooth theme transition driven by ScrollTrigger in CinematicSection */
+html {
+  background-color: var(--aoa-bg);
+  color: var(--aoa-ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: auto;
+}
+
+body {
+  margin: 0;
+  background-color: var(--aoa-bg);
+  color: var(--aoa-ink);
+  overflow-x: hidden;
+  transition: background-color 0.65s var(--aoa-ease), color 0.65s var(--aoa-ease);
+}
+
+body.aoa-dark-theme {
+  --aoa-bg: #111111;
+  --aoa-surface: #1a1a1a;
+  --aoa-surface-alt: #1f1e1c;
+  --aoa-ink: #f5f1ea;
+  --aoa-muted: #b0aaa0;
+  --aoa-border: rgba(245, 241, 234, 0.14);
+}
+
+/* Global Blueprint Mode: architectural deep blue + white grid lines + monospace readouts */
+body.aoa-blueprint-mode {
+  --aoa-bg: #071a38;
+  --aoa-surface: #0b2349;
+  --aoa-surface-alt: #0d2b57;
+  --aoa-ink: #e8f1ff;
+  --aoa-muted: #9ec0f2;
+  --aoa-border: rgba(255, 255, 255, 0.22);
+  background-color: #071a38;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px;
+  color: #e8f1ff;
+}
+
+body.aoa-blueprint-mode .bg-white,
+body.aoa-blueprint-mode .bg-\[\#F5F1EA\],
+body.aoa-blueprint-mode .bg-\[\#F5F1EA\]\/80,
+body.aoa-blueprint-mode .bg-\[\#F5F1EA\]\/82,
+body.aoa-blueprint-mode .bg-\[\#F5F1EA\]\/85,
+body.aoa-blueprint-mode .bg-\[\#F5F1EA\]\/86,
+body.aoa-blueprint-mode .bg-\[\#F5F1EA\]\/90,
+body.aoa-blueprint-mode .bg-\[\#F5F1EA\]\/95,
+body.aoa-blueprint-mode .bg-\[\#ECE6DC\],
+body.aoa-blueprint-mode .bg-\[\#111111\] {
+  background-color: rgba(10, 32, 68, 0.86) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+body.aoa-blueprint-mode .text-\[\#111111\],
+body.aoa-blueprint-mode .text-\[\#5C5852\],
+body.aoa-blueprint-mode .text-\[\#6E6960\],
+body.aoa-blueprint-mode .text-\[\#F5F1EA\] {
+  color: #e8f1ff !important;
+}
+
+body.aoa-blueprint-mode .text-\[\#5C5852\],
+body.aoa-blueprint-mode .text-\[\#6E6960\] {
+  color: #9ec0f2 !important;
+}
+
+body.aoa-blueprint-mode .border-\[\#111111\]\/10,
+body.aoa-blueprint-mode .border-\[\#111111\]\/12,
+body.aoa-blueprint-mode .border-\[\#111111\]\/15,
+body.aoa-blueprint-mode .border-\[\#111111\]\/20,
+body.aoa-blueprint-mode .border-\[\#111111\]\/25 {
+  border-color: rgba(255, 255, 255, 0.24) !important;
+}
+
+body.aoa-blueprint-mode .font-display,
+body.aoa-blueprint-mode p,
+body.aoa-blueprint-mode span,
+body.aoa-blueprint-mode a,
+body.aoa-blueprint-mode button {
+  font-family: var(--font-mono);
+}
+
+body.aoa-blueprint-mode img {
+  filter: grayscale(100%) contrast(1.25) brightness(0.9) hue-rotate(190deg) saturate(1.8);
+  mix-blend-mode: screen;
+}
+
+/* Native pointer remains visible; custom cursor ring follows smoothly via GlobalOverlays */
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Outlined editorial stroke text */
+.text-outline-ink {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(17, 17, 17, 0.16);
+}
+
+.text-outline-light {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(245, 241, 234, 0.28);
+}
+
+.text-outline-orange {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(244, 81, 22, 0.65);
+}
+
+/* Split text mask wrappers */
+.split-line-mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.06em;
+  margin-bottom: -0.06em;
+}
+
+.split-word-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.05em;
+  margin-bottom: -0.05em;
+}
+
+.split-word-inner {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+/* Clip-path section wipe reveal on desktop */
+.section-wipe-surface {
+  will-change: clip-path, transform;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Subtle animated film-grain overlay (desktop only) */
+@keyframes aoa-grain-shift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-1.5%, 1%, 0); }
+  50% { transform: translate3d(1%, -1.5%, 0); }
+  75% { transform: translate3d(-1%, -1%, 0); }
+}
+
+.aoa-grain-layer {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 180px 180px;
+  animation: aoa-grain-shift 0.45s steps(4) infinite;
+}
+
+@keyframes aoa-badge-sweep {
+  0%, 55% {
+    transform: translate3d(-150%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+  65% {
+    opacity: 0.9;
+  }
+  92% {
+    transform: translate3d(420%, 0, 0) skewX(-18deg);
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(460%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+.aoa-badge-sweep {
+  animation: aoa-badge-sweep 3.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Accessibility focus styles */
+:focus-visible {
+  outline: 2px solid #f45116;
+  outline-offset: 3px;
+}
+
+/* Reduced motion safeguards */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
