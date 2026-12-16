@@ -24,6 +24,9 @@ import {
 import gsap from 'gsap';
 import { SectionEyebrow } from './ui/AsteriskMark';
 import { SplitHeading } from './ui/SplitHeading';
+import { TiltShineCard } from './ui/TiltShineCard';
+import { OdometerNumber } from './ui/OdometerNumber';
+import { MagneticButton } from './ui/MagneticButton';
 import { DriverAvatarSvg } from './race/DriverAvatarSvg';
 import type { CarId } from './race/raceData';
 import { EndlessAudioEngine } from './endless/endlessAudio';
@@ -428,7 +431,7 @@ export const PlayZoneSection: React.FC<PlayZoneSectionProps> = ({
         {/* Section Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
           <div>
-            <SectionEyebrow label="PLAY ZONE · AOA ENDLESS" className="mb-4" />
+            <SectionEyebrow label="PLAY ZONE · AOA ENDLESS" partIcon="wheel" className="mb-4" />
             <SplitHeading
               as="h2"
               outlineToFill
@@ -450,7 +453,7 @@ export const PlayZoneSection: React.FC<PlayZoneSectionProps> = ({
                   Coins
                 </span>
                 <span className="font-mono-tabular text-lg font-extrabold text-[#111111]">
-                  {save.coins.toLocaleString()}
+                  <OdometerNumber value={save.coins.toLocaleString()} liteMode={liteMode} />
                 </span>
               </div>
             </div>
@@ -462,7 +465,7 @@ export const PlayZoneSection: React.FC<PlayZoneSectionProps> = ({
                   Badges
                 </span>
                 <span className="font-mono-tabular text-lg font-extrabold text-[#111111]">
-                  {save.achievements.length}/{ACHIEVEMENTS.length}
+                  <OdometerNumber value={`${save.achievements.length}/${ACHIEVEMENTS.length}`} liteMode={liteMode} />
                 </span>
               </div>
             </div>
@@ -576,8 +579,9 @@ export const PlayZoneSection: React.FC<PlayZoneSectionProps> = ({
                           type="button"
                           onClick={() => setSelectedCarId(car.id)}
                           aria-pressed={active}
+                          data-card="tilt"
                           data-cursor="interactive"
-                          className={`text-left rounded-[22px] p-3.5 sm:p-4 border transition-all duration-200 cursor-pointer ${
+                          className={`relative overflow-hidden text-left rounded-[22px] p-3.5 sm:p-4 border transition-all duration-200 cursor-pointer ${
                             active
                               ? 'bg-[#1D1B18] border-[#F45116] -translate-y-1 shadow-[0_18px_40px_-18px_rgba(244,81,22,0.55)]'
                               : 'bg-[#171614] border-white/10 hover:border-white/30'
@@ -629,7 +633,7 @@ export const PlayZoneSection: React.FC<PlayZoneSectionProps> = ({
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#F45116]">
-                      02 · Select Circuit (Swap Anytime)
+                      02 · Select Track (Switch Anytime)
                     </span>
                     <span className="text-[11px] text-[#F5F1EA]/55 hidden sm:inline">
                       Switch tracks before or during any run
@@ -646,8 +650,9 @@ export const PlayZoneSection: React.FC<PlayZoneSectionProps> = ({
                           type="button"
                           onClick={() => setSelectedTrackId(track.id)}
                           aria-pressed={active}
+                          data-card="tilt"
                           data-cursor="interactive"
-                          className={`text-left rounded-[20px] p-3 border transition-all duration-200 cursor-pointer flex flex-col justify-between ${
+                          className={`relative overflow-hidden text-left rounded-[20px] p-3 border transition-all duration-200 cursor-pointer flex flex-col justify-between ${
                             active
                               ? 'bg-[#1D1B18] border-[#F45116] -translate-y-0.5 shadow-[0_14px_30px_-14px_rgba(244,81,22,0.5)]'
                               : 'bg-[#171614] border-white/10 hover:border-white/30'
@@ -676,7 +681,7 @@ export const PlayZoneSection: React.FC<PlayZoneSectionProps> = ({
                           </div>
 
                           <div className="mt-2 pt-1.5 border-t border-white/8 flex items-center justify-between text-[10px] font-mono-tabular text-[#F5F1EA]/60">
-                            <span>Best Dist</span>
+                            <span>Best Distance</span>
                             <span className="text-white font-bold">{bestTrackDist} m</span>
                           </div>
                         </button>
@@ -728,16 +733,16 @@ export const PlayZoneSection: React.FC<PlayZoneSectionProps> = ({
                       </span>
                     </div>
 
-                    <button
+                    <MagneticButton
                       type="button"
+                      liquid={!liteMode}
                       onClick={() => startEngineRun()}
-                      data-cursor="interactive"
                       className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-[#F45116] hover:bg-[#d9410b] text-white text-sm font-bold shadow-[0_14px_30px_-10px_rgba(244,81,22,0.75)] cursor-pointer whitespace-nowrap"
                     >
                       <Play className="w-4 h-4 fill-current" aria-hidden="true" />
                       <span>Start Engine</span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                    </button>
+                    </MagneticButton>
                   </div>
                 </div>
               </div>
@@ -877,11 +882,12 @@ export const PlayZoneSection: React.FC<PlayZoneSectionProps> = ({
                         const canAfford = !isMax && save.coins >= cost;
 
                         return (
-                          <div
+                          <TiltShineCard
                             key={u.key}
+                            liteMode={liteMode}
                             className="rounded-[22px] bg-[#181715] border border-white/10 p-4 flex flex-col justify-between gap-3"
                           >
-                            <div>
+                            <div className="relative z-10">
                               <div className="flex items-center justify-between">
                                 <h4 className="font-display text-base font-bold text-white">
                                   {u.label}
@@ -908,7 +914,7 @@ export const PlayZoneSection: React.FC<PlayZoneSectionProps> = ({
                               type="button"
                               disabled={!canAfford || isMax}
                               onClick={() => handlePurchaseUpgrade(garageCar.id, u.key)}
-                              className={`w-full py-2 px-4 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
+                              className={`relative z-10 w-full py-2 px-4 rounded-full text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
                                 isMax
                                   ? 'bg-white/10 text-[#F5F1EA]/55 cursor-default'
                                   : canAfford
@@ -925,7 +931,7 @@ export const PlayZoneSection: React.FC<PlayZoneSectionProps> = ({
                                 </>
                               )}
                             </button>
-                          </div>
+                          </TiltShineCard>
                         );
                       })}
                     </div>
@@ -999,8 +1005,9 @@ export const PlayZoneSection: React.FC<PlayZoneSectionProps> = ({
                   <span className="text-xs text-[#F5F1EA]/65">
                     Changes save automatically to your browser and apply to every track.
                   </span>
-                  <button
+                  <MagneticButton
                     type="button"
+                    liquid={!liteMode}
                     onClick={() => {
                       setSelectedCarId(garageCar.id);
                       startEngineRun();
@@ -1009,7 +1016,7 @@ export const PlayZoneSection: React.FC<PlayZoneSectionProps> = ({
                   >
                     <Play className="w-4 h-4 fill-current" aria-hidden="true" />
                     <span>Drive {garageCar.name} Now</span>
-                  </button>
+                  </MagneticButton>
                 </div>
               </div>
             )}
@@ -1110,7 +1117,7 @@ export const PlayZoneSection: React.FC<PlayZoneSectionProps> = ({
                     <div className="rounded-2xl bg-[#181715] border border-white/10 p-3.5">
                       <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#F45116] flex items-center gap-1.5 mb-2">
                         <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Change Track & Launch Immediately</span>
+                        <span>Change Track &amp; Launch Instantly</span>
                       </span>
                       <div className="flex flex-wrap gap-1.5">
                         {ENDLESS_TRACKS.map((t) => {
@@ -1165,14 +1172,15 @@ export const PlayZoneSection: React.FC<PlayZoneSectionProps> = ({
                 {/* 4 Action Buttons */}
                 <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <button
+                    <MagneticButton
                       type="button"
+                      liquid={!liteMode}
                       onClick={() => startEngineRun()}
                       className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#F45116] hover:bg-[#d9410b] text-white text-sm font-bold cursor-pointer"
                     >
                       <RotateCcw className="w-4 h-4" aria-hidden="true" />
                       <span>Race Again</span>
-                    </button>
+                    </MagneticButton>
 
                     <button
                       type="button"
@@ -1230,12 +1238,13 @@ export const PlayZoneSection: React.FC<PlayZoneSectionProps> = ({
         {/* Daily Missions (3) & Achievements (6) Strip */}
         <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Daily Missions */}
-          <div
+          <TiltShineCard
+            liteMode={liteMode}
             className={`lg:col-span-6 rounded-[26px] border border-[#111111]/12 p-5 ${
               liteMode ? 'bg-[#F5F1EA]' : 'bg-[#F5F1EA]/90 backdrop-blur-md'
             }`}
           >
-            <div className="flex items-center justify-between mb-3.5">
+            <div className="relative z-10 flex items-center justify-between mb-3.5">
               <div className="flex items-center gap-2">
                 <Target className="w-4 h-4 text-[#F45116]" aria-hidden="true" />
                 <h3 className="font-display text-sm font-extrabold uppercase tracking-[0.08em] text-[#111111]">
@@ -1247,7 +1256,7 @@ export const PlayZoneSection: React.FC<PlayZoneSectionProps> = ({
               </span>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="relative z-10 space-y-2.5">
               {save.missions.map((m) => {
                 const pct = Math.min(100, (m.progress / m.target) * 100);
                 return (
@@ -1278,15 +1287,16 @@ export const PlayZoneSection: React.FC<PlayZoneSectionProps> = ({
                 );
               })}
             </div>
-          </div>
+          </TiltShineCard>
 
           {/* Achievements */}
-          <div
+          <TiltShineCard
+            liteMode={liteMode}
             className={`lg:col-span-6 rounded-[26px] border border-[#111111]/12 p-5 ${
               liteMode ? 'bg-[#F5F1EA]' : 'bg-[#F5F1EA]/90 backdrop-blur-md'
             }`}
           >
-            <div className="flex items-center justify-between mb-3.5">
+            <div className="relative z-10 flex items-center justify-between mb-3.5">
               <div className="flex items-center gap-2">
                 <Shield className="w-4 h-4 text-[#F45116]" aria-hidden="true" />
                 <h3 className="font-display text-sm font-extrabold uppercase tracking-[0.08em] text-[#111111]">
@@ -1298,7 +1308,7 @@ export const PlayZoneSection: React.FC<PlayZoneSectionProps> = ({
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {ACHIEVEMENTS.map((ach) => {
                 const unlocked = save.achievements.includes(ach.id);
                 return (
@@ -1336,7 +1346,7 @@ export const PlayZoneSection: React.FC<PlayZoneSectionProps> = ({
                 );
               })}
             </div>
-          </div>
+          </TiltShineCard>
         </div>
       </div>
     </section>

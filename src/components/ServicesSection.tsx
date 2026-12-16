@@ -5,6 +5,8 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SectionEyebrow } from './ui/AsteriskMark';
 import { SplitHeading } from './ui/SplitHeading';
 import { MagneticButton } from './ui/MagneticButton';
+import { FloatingPartsBg } from './ui/FloatingPartsBg';
+import { TiltShineCard } from './ui/TiltShineCard';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -25,9 +27,9 @@ export const SERVICES_DATA: ServiceItem[] = [
     number: '01',
     title: 'Automotive Design',
     description:
-      'Sculptural exterior surfacing, wind-tunnel proportions, and bespoke carbon cabin architecture.',
+      'Sculpted exterior surfacing, wind-tunnel proportions, and bespoke carbon cabin architecture.',
     deliverables: [
-      'Full-scale clay & NURBS surfacing',
+      'Full-scale clay and NURBS surfacing',
       'Active aero louver integration',
       'Bespoke cockpit material curation',
     ],
@@ -42,11 +44,11 @@ export const SERVICES_DATA: ServiceItem[] = [
     description:
       'Chassis dynamics, titanium exhaust acoustics, and track-calibrated suspension telemetry.',
     deliverables: [
-      'Carbon monocoque structural FEA',
-      'Twin-turbo & hybrid powertrain tuning',
+      'Carbon monocoque structural analysis',
+      'Twin-turbo and hybrid powertrain tuning',
       'Carbon-ceramic braking kinematics',
     ],
-    metric: '1,100+ HP Ceiling',
+    metric: '1,100+ HP Output',
     tiltClass: 'lg:rotate-[1.25deg]',
     icon: 'gauge',
   },
@@ -55,11 +57,11 @@ export const SERVICES_DATA: ServiceItem[] = [
     number: '03',
     title: 'Future Mobility',
     description:
-      'Solid-state electric architectures, software-defined drivetrains, and immersive HMI systems.',
+      'Solid-state electric architectures, software-defined drivetrains, and intuitive cockpit displays.',
     deliverables: [
       '800V tri-motor torque vectoring',
-      'Low-latency cockpit instrument UI',
-      'Connected fleet digital twin telemetry',
+      'Low-latency instrument interface',
+      'Connected fleet digital-twin telemetry',
     ],
     metric: '1.9s 0–100 km/h',
     tiltClass: 'lg:-rotate-[1deg]',
@@ -68,14 +70,17 @@ export const SERVICES_DATA: ServiceItem[] = [
 ];
 
 interface ServicesSectionProps {
+  liteMode?: boolean;
   onSelectService: (service: ServiceItem) => void;
   onViewAllServices: () => void;
 }
 
 /**
- * Sticky stacking service cards with 3D metallic-and-orange abstract SVG visuals.
+ * Sticky stacking service cards with floating mechanical parts background,
+ * glossy 3D tilt-and-shine cards, and 3D metallic-and-orange abstract SVG visuals.
  */
 export const ServicesSection: React.FC<ServicesSectionProps> = ({
+  liteMode = false,
   onSelectService,
   onViewAllServices,
 }) => {
@@ -268,9 +273,10 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
       id="services"
       ref={sectionRef}
       data-section-index="03"
-      className="relative py-24 lg:py-36 section-wipe-surface"
+      className="relative py-24 lg:py-36 section-wipe-surface overflow-hidden"
     >
-      {/* Subtle decorative arc */}
+      <FloatingPartsBg variant="services" liteMode={liteMode} />
+
       <svg
         aria-hidden="true"
         viewBox="0 0 1440 320"
@@ -289,7 +295,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           {/* Left Sticky Header Column */}
           <div className="lg:col-span-5 lg:sticky lg:top-28">
-            <SectionEyebrow label="OUR SERVICES" className="mb-5" />
+            <SectionEyebrow label="Our Services" partIcon="spoiler" className="mb-5" />
 
             <SplitHeading
               as="h2"
@@ -304,7 +310,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
             />
 
             <p className="mt-5 text-base text-[#5C5852] max-w-md leading-relaxed">
-              Integrated studio disciplines spanning coachbuilt aerodynamics, powertrain architecture, and real-time digital flagships.
+              Three integrated disciplines uniting coachbuilt aerodynamics, bespoke powertrains, and interactive digital flagships.
             </p>
 
             <div className="mt-8">
@@ -319,7 +325,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
             </div>
           </div>
 
-          {/* Right: Sticky Stacking Floating Cards */}
+          {/* Right: Sticky Stacking Floating Cards with 3D Tilt & Glossy Shine */}
           <div className="lg:col-span-7 flex flex-col gap-8 lg:gap-10">
             {SERVICES_DATA.map((service, idx) => (
               <div
@@ -330,48 +336,52 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                 style={{
                   top: `${96 + idx * 24}px`,
                 }}
-                className={`group lg:sticky rounded-[30px] bg-[#F5F1EA]/85 backdrop-blur-md border border-[#111111]/8 p-6 sm:p-8 shadow-[0_24px_60px_-20px_rgba(17,17,17,0.12)] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-2 hover:rotate-0 hover:shadow-[0_32px_70px_-18px_rgba(17,17,17,0.18)] ${service.tiltClass}`}
+                className={`lg:sticky ${service.tiltClass} transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-2 hover:rotate-0`}
               >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-center gap-3.5">
-                    <span className="w-11 h-11 rounded-2xl bg-[#111111] text-[#F5F1EA] flex items-center justify-center shrink-0 group-hover:bg-[#F45116] transition-colors duration-300">
-                      {renderIcon(service.icon)}
-                    </span>
-                    <div>
-                      <span className="font-mono-tabular text-[11px] font-medium text-[#5C5852]">
-                        {service.number} · {service.metric}
+                <TiltShineCard
+                  liteMode={liteMode}
+                  className="group rounded-[30px] bg-[#F5F1EA]/85 backdrop-blur-md border border-[#111111]/8 p-6 sm:p-8 shadow-[0_24px_60px_-20px_rgba(17,17,17,0.12)] hover:shadow-[0_32px_70px_-18px_rgba(17,17,17,0.18)]"
+                >
+                  <div className="relative z-10 flex items-start justify-between gap-4">
+                    <div className="flex items-center gap-3.5">
+                      <span className="w-11 h-11 rounded-2xl bg-[#111111] text-[#F5F1EA] flex items-center justify-center shrink-0 group-hover:bg-[#F45116] transition-colors duration-300">
+                        {renderIcon(service.icon)}
                       </span>
-                      <h3 className="font-display text-xl sm:text-2xl font-bold tracking-[-0.025em] text-[#111111]">
-                        {service.title}
-                      </h3>
+                      <div>
+                        <span className="font-mono-tabular text-[11px] font-medium text-[#5C5852]">
+                          {service.number} · {service.metric}
+                        </span>
+                        <h3 className="font-display text-xl sm:text-2xl font-bold tracking-[-0.025em] text-[#111111]">
+                          {service.title}
+                        </h3>
+                      </div>
                     </div>
+
+                    <button
+                      type="button"
+                      aria-label={`Inspect ${service.title} specifications`}
+                      onClick={() => onSelectService(service)}
+                      data-cursor="interactive"
+                      className="w-11 h-11 rounded-full bg-[#111111] text-white flex items-center justify-center shrink-0 transition-all duration-300 group-hover:bg-[#F45116] group-hover:scale-105 cursor-pointer"
+                    >
+                      <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden="true" />
+                    </button>
                   </div>
+
+                  <p className="relative z-10 mt-4 text-sm sm:text-[15px] text-[#5C5852] leading-relaxed max-w-xl">
+                    {service.description}
+                  </p>
 
                   <button
                     type="button"
-                    aria-label={`Inspect ${service.title} capabilities`}
                     onClick={() => onSelectService(service)}
+                    className="relative z-10 mt-6 w-full h-44 sm:h-52 rounded-[20px] overflow-hidden block text-left focus-visible:outline-2 focus-visible:outline-[#F45116] cursor-pointer"
+                    aria-label={`Open ${service.title} details`}
                     data-cursor="interactive"
-                    className="w-11 h-11 rounded-full bg-[#111111] text-white flex items-center justify-center shrink-0 transition-all duration-300 group-hover:bg-[#F45116] group-hover:scale-105 cursor-pointer"
                   >
-                    <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-0.5" aria-hidden="true" />
+                    {renderArtwork(idx)}
                   </button>
-                </div>
-
-                <p className="mt-4 text-sm sm:text-[15px] text-[#5C5852] leading-relaxed max-w-xl">
-                  {service.description}
-                </p>
-
-                {/* Sculpted 3D-style SVG Visual Panel */}
-                <button
-                  type="button"
-                  onClick={() => onSelectService(service)}
-                  className="mt-6 w-full h-44 sm:h-52 rounded-[20px] overflow-hidden block text-left focus-visible:outline-2 focus-visible:outline-[#F45116] cursor-pointer"
-                  aria-label={`Open ${service.title} specification`}
-                  data-cursor="interactive"
-                >
-                  {renderArtwork(idx)}
-                </button>
+                </TiltShineCard>
               </div>
             ))}
           </div>

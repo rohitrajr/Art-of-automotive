@@ -241,7 +241,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   : 'border-[#111111]/20 text-[#111111] hover:border-[#F45116]'
               }`}
             >
-              <span>{journeySkipped ? 'Show journey' : 'Skip journey'}</span>
+              <span>{journeySkipped ? 'Show Journey' : 'Skip Journey'}</span>
             </button>
 
             <MagneticButton

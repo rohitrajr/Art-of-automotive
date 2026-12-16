@@ -5,6 +5,9 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { MotionPathPlugin } from 'gsap/MotionPathPlugin';
 import { SectionEyebrow } from './ui/AsteriskMark';
 import { SplitHeading } from './ui/SplitHeading';
+import { TiltShineCard } from './ui/TiltShineCard';
+import { OdometerNumber } from './ui/OdometerNumber';
+import { MagneticButton } from './ui/MagneticButton';
 import { DriverAvatarSvg } from './race/DriverAvatarSvg';
 import {
   computeEffectiveStats,
@@ -39,7 +42,7 @@ const CONFETTI_PIECES = Array.from({ length: 24 }, (_, idx) => ({
  * Upgraded Engineering Section: ENGINEERING RACE
  * Preserves the 3 Engineering disciplines (Aerodynamics / Powertrain / Intelligent Tech)
  * mapped to 3 illustrated drivers & race cars (Kai/AERO, Rex/POWER, Nova/AI),
- * featuring a deterministic 3-lap GSAP MotionPath simulator, track switcher, tuning budget, and podium.
+ * featuring a deterministic 3-lap GSAP MotionPath simulator, hologram telemetry scan, track switcher, tuning budget, and podium.
  */
 export const EngineeringSection: React.FC<EngineeringSectionProps> = ({
   blueprintMode = false,
@@ -50,6 +53,8 @@ export const EngineeringSection: React.FC<EngineeringSectionProps> = ({
   const sectionRef = useRef<HTMLElement | null>(null);
   const trackDrawRef = useRef<SVGPathElement | null>(null);
   const motionPathRef = useRef<SVGPathElement | null>(null);
+  const hologramBeamRef = useRef<HTMLDivElement | null>(null);
+  const hologramHudRef = useRef<HTMLDivElement | null>(null);
   const carGroupRefs = useRef<Record<CarId, SVGGElement | null>>({
     aero: null,
     power: null,
@@ -225,6 +230,35 @@ export const EngineeringSection: React.FC<EngineeringSectionProps> = ({
 
     return () => ctx.revert();
   }, [trackId, isMobile, liteMode, reducedMotion]);
+
+  // Feature #3: Hologram scan beam & data label flicker on discipline, driver, or track switch
+  useEffect(() => {
+    if (reducedMotion || liteMode) return;
+    const beam = hologramBeamRef.current;
+    const hud = hologramHudRef.current;
+    if (!beam || !hud) return;
+
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline();
+      tl.fromTo(
+        beam,
+        { xPercent: -120, opacity: 0 },
+        { xPercent: 580, opacity: 0.92, duration: 0.95, ease: 'power2.inOut' }
+      ).to(beam, { opacity: 0, duration: 0.2 }, '-=0.18');
+
+      tl.fromTo(
+        hud,
+        { opacity: 0 },
+        { opacity: 1, duration: 0.12, ease: 'none' },
+        0.1
+      )
+        .to(hud, { opacity: 0.35, duration: 0.06, ease: 'none' })
+        .to(hud, { opacity: 0.95, duration: 0.1, ease: 'none' })
+        .to(hud, { opacity: 0.55, duration: 0.85, ease: 'power1.out' });
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, [trackId, activeDisciplineIdx, prediction, liteMode, reducedMotion]);
 
   // Confetti burst on win (skipped if reducedMotion or liteMode)
   useEffect(() => {
@@ -445,7 +479,7 @@ export const EngineeringSection: React.FC<EngineeringSectionProps> = ({
         {/* Header + Track Shape Selector + Lite Mode */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
           <div>
-            <SectionEyebrow label="ENGINEERING RACE" className="mb-4" />
+            <SectionEyebrow label="ENGINEERING RACE" partIcon="piston" className="mb-4" />
             <SplitHeading
               as="h2"
               outlineToFill
@@ -497,7 +531,7 @@ export const EngineeringSection: React.FC<EngineeringSectionProps> = ({
               }`}
             >
               <Zap className="w-3.5 h-3.5 text-[#F45116]" aria-hidden="true" />
-              <span>{liteMode ? 'Lite mode: On' : 'Lite mode'}</span>
+              <span>{liteMode ? 'Lite Mode: On' : 'Lite Mode'}</span>
             </button>
           </div>
         </div>
@@ -509,13 +543,14 @@ export const EngineeringSection: React.FC<EngineeringSectionProps> = ({
             const isHighlighted = activeDisciplineIdx === idx;
             const isPredicted = prediction === car.id;
             return (
-              <div
+              <TiltShineCard
                 key={car.id}
+                liteMode={liteMode}
                 onClick={() => {
                   setActiveDisciplineIdx(idx);
                   setPrediction(car.id);
                 }}
-                className={`rounded-[26px] p-5 border transition-all duration-200 cursor-pointer ${
+                className={`rounded-[26px] p-5 border transition-colors duration-200 cursor-pointer ${
                   liteMode ? 'bg-[#F5F1EA]' : 'bg-[#F5F1EA]/88 backdrop-blur-md'
                 } ${
                   isHighlighted || isPredicted
@@ -523,7 +558,7 @@ export const EngineeringSection: React.FC<EngineeringSectionProps> = ({
                     : 'border-[#111111]/12 hover:border-[#111111]/30'
                 }`}
               >
-                <div className="flex items-center justify-between gap-3">
+                <div className="relative z-10 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <DriverAvatarSvg carId={car.id} size={46} className="shrink-0" />
                     <div>
@@ -543,23 +578,25 @@ export const EngineeringSection: React.FC<EngineeringSectionProps> = ({
                   />
                 </div>
 
-                <p className="mt-2.5 text-xs text-[#5C5852] leading-snug">
+                <p className="relative z-10 mt-2.5 text-xs text-[#5C5852] leading-snug">
                   <strong className="text-[#111111]">{car.styleTag}:</strong> {car.strength}{' '}
                   <span className="opacity-80">({car.weakness})</span>
                 </p>
 
-                {/* 4 Stat Bars */}
-                <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2">
+                {/* 4 Stat Bars with Odometer Readout */}
+                <div className="relative z-10 mt-4 grid grid-cols-2 gap-x-4 gap-y-2">
                   {[
                     { label: 'Speed', val: eff.speed },
-                    { label: 'Accel', val: eff.acceleration },
+                    { label: 'Acceleration', val: eff.acceleration },
                     { label: 'Handling', val: eff.handling },
                     { label: 'Consistency', val: eff.consistency },
                   ].map((st) => (
                     <div key={st.label}>
                       <div className="flex justify-between text-[11px] font-mono-tabular mb-0.5">
                         <span className="text-[#5C5852]">{st.label}</span>
-                        <span className="font-bold text-[#111111]">{st.val}</span>
+                        <span className="font-bold text-[#111111]">
+                          <OdometerNumber value={String(st.val)} liteMode={liteMode} />
+                        </span>
                       </div>
                       <div className="h-1.5 rounded-full bg-[#111111]/10 overflow-hidden">
                         <div
@@ -573,7 +610,7 @@ export const EngineeringSection: React.FC<EngineeringSectionProps> = ({
                     </div>
                   ))}
                 </div>
-              </div>
+              </TiltShineCard>
             );
           })}
         </div>
@@ -634,8 +671,30 @@ export const EngineeringSection: React.FC<EngineeringSectionProps> = ({
                 </div>
               )}
 
-              {/* SVG Track Canvas */}
+              {/* SVG Track Canvas + Feature #3 Hologram Scan Overlay */}
               <div className="relative mt-4 w-full aspect-[19/10] rounded-2xl bg-[#1A1917] border border-white/10 overflow-hidden flex items-center justify-center">
+                {/* Holographic Cyan-Orange Scan Beam */}
+                {!liteMode && !reducedMotion && (
+                  <>
+                    <div
+                      ref={hologramBeamRef}
+                      aria-hidden="true"
+                      className="aoa-extra-anim pointer-events-none absolute inset-y-0 left-0 w-24 z-10 opacity-0"
+                      style={{
+                        background:
+                          'linear-gradient(90deg, transparent 0%, rgba(56,189,248,0.22) 48%, rgba(244,81,22,0.45) 54%, transparent 100%)',
+                      }}
+                    />
+                    <div
+                      ref={hologramHudRef}
+                      aria-hidden="true"
+                      className="aoa-extra-anim pointer-events-none absolute top-3 left-3.5 right-3.5 z-10 flex items-center justify-between font-mono-tabular text-[10px] tracking-[0.14em] text-[#38BDF8]/80 opacity-60"
+                    >
+                      <span>{activeDisciplineIdx === 0 ? '0.24 Cd DRAG' : activeDisciplineIdx === 1 ? '9,200 RPM PEAK' : '28.4 PSI GRIP'}</span>
+                      <span className="text-[#F45116]/90">TELEMETRY SYNC · {selectedTrack.id.toUpperCase()}</span>
+                    </div>
+                  </>
+                )}
                 <svg
                   viewBox="0 0 760 400"
                   fill="none"
@@ -931,16 +990,16 @@ export const EngineeringSection: React.FC<EngineeringSectionProps> = ({
 
               {/* Start Race / Race Again CTA */}
               <div className="mt-5 flex flex-wrap items-center gap-3">
-                <button
+                <MagneticButton
                   type="button"
+                  liquid={!liteMode}
                   onClick={() => startRaceInternal(3, false)}
-                  data-cursor="interactive"
                   className="flex-1 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#F45116] hover:bg-[#d9410b] text-white text-sm font-semibold shadow-[0_14px_28px_-10px_rgba(244,81,22,0.55)] transition-colors cursor-pointer min-h-[46px]"
                 >
                   {raceStatus === 'finished' ? (
                     <>
                       <RotateCcw className="w-4 h-4" aria-hidden="true" />
-                      <span>Race again</span>
+                      <span>Race Again</span>
                     </>
                   ) : (
                     <>
@@ -948,7 +1007,7 @@ export const EngineeringSection: React.FC<EngineeringSectionProps> = ({
                       <span>Start Race (3 Laps)</span>
                     </>
                   )}
-                </button>
+                </MagneticButton>
 
                 {raceStatus === 'finished' && (
                   <button

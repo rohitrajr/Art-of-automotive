@@ -6,6 +6,7 @@ import { AOA_IMAGES } from '../config/images';
 import { SectionEyebrow } from './ui/AsteriskMark';
 import { SplitHeading } from './ui/SplitHeading';
 import { SmartImage } from './ui/SmartImage';
+import { OdometerNumber } from './ui/OdometerNumber';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -34,7 +35,7 @@ export const COLLECTION_MODELS: VehicleModel[] = [
     acceleration: '2.3s',
     topSpeed: '355 km/h',
     summary:
-      'Built around a featherweight autoclaved carbon tub with active ground-effect diffusers and naturally aspirated high-revving acoustics.',
+      'Built around a featherweight autoclaved carbon tub with active ground-effect diffusers and naturally aspirated acoustics.',
   },
   {
     id: 'grand-tourer',
@@ -47,7 +48,7 @@ export const COLLECTION_MODELS: VehicleModel[] = [
     acceleration: '2.9s',
     topSpeed: '332 km/h',
     summary:
-      'Long-hood sculpted grand touring poise balancing transcontinental refinement with surgical mountain-pass composure.',
+      'Long-hood touring poise pairing continental comfort with sharp mountain-pass composure.',
   },
   {
     id: 'electric-icon',
@@ -60,7 +61,7 @@ export const COLLECTION_MODELS: VehicleModel[] = [
     acceleration: '1.9s',
     topSpeed: '340 km/h',
     summary:
-      'Quad-axle torque vectoring wrapped in seamless monolithic bodywork with a full-width burnt-orange horizon signature.',
+      'Quad-axle torque vectoring sculpted into seamless bodywork with a full-width orange horizon tail bar.',
   },
 ];
 
@@ -115,16 +116,17 @@ const CAR_COLORS: CarColorOption[] = [
 
 interface CollectionSectionProps {
   scrollVelocityRef: React.MutableRefObject<number>;
+  liteMode?: boolean;
   onSelectVehicle: (vehicle: VehicleModel) => void;
 }
 
 /**
- * Pinned horizontal scroll showcase with outlined parallax numerals,
- * 3D perspective card tilt, "Drag to explore" cursor pill, orange progress bar,
- * and interactive car finish configurator swatches.
+ * Pinned horizontal scroll showcase with orange spray-paint image reveals,
+ * outlined parallax numerals, 3D tilt-and-shine cards, odometer specs, and paint swatches.
  */
 export const CollectionSection: React.FC<CollectionSectionProps> = ({
   scrollVelocityRef,
+  liteMode = false,
   onSelectVehicle,
 }) => {
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -133,6 +135,9 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({
   const progressFillRef = useRef<HTMLDivElement | null>(null);
   const bgNumRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const cardInnerRefs = useRef<(HTMLElement | null)[]>([]);
+  const cardShineRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const paintClipRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const sprayBarRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const [activeColorId, setActiveColorId] = useState<string>('racing-orange');
   const [hoverDrag, setHoverDrag] = useState(false);
@@ -142,18 +147,34 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({
   const activeColor =
     CAR_COLORS.find((c) => c.id === activeColorId) || CAR_COLORS[0];
 
+  // Trigger subtle orange spray-paint mist sweep when switching vehicle paint finish
+  const runSprayMistPulse = (swatchHex: string) => {
+    if (liteMode || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    sprayBarRefs.current.forEach((bar) => {
+      if (!bar) return;
+      bar.style.background = `linear-gradient(90deg, transparent 0%, ${swatchHex}cc 48%, transparent 100%)`;
+      gsap.fromTo(
+        bar,
+        { xPercent: -120, opacity: 0.85 },
+        { xPercent: 220, opacity: 0, duration: 0.68, ease: 'power2.out' }
+      );
+    });
+  };
+
   useEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) return;
 
     let rafId = 0;
     const applyVelocitySkew = () => {
-      const skewVal = Math.max(-3.5, Math.min(3.5, scrollVelocityRef.current * -0.06));
-      cardInnerRefs.current.forEach((el) => {
-        if (el) {
-          el.style.setProperty('--aoa-skew-y', `${skewVal.toFixed(2)}deg`);
-        }
-      });
+      if (!liteMode) {
+        const skewVal = Math.max(-3.5, Math.min(3.5, scrollVelocityRef.current * -0.06));
+        cardInnerRefs.current.forEach((el) => {
+          if (el) {
+            el.style.setProperty('--aoa-skew-y', `${skewVal.toFixed(2)}deg`);
+          }
+        });
+      }
       rafId = requestAnimationFrame(applyVelocitySkew);
     };
     rafId = requestAnimationFrame(applyVelocitySkew);
@@ -177,6 +198,35 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({
             },
           }
         );
+      }
+
+      // PAINT REVEAL: orange-to-image clip-path spray wipe on viewport enter
+      if (!liteMode) {
+        paintClipRefs.current.forEach((el, idx) => {
+          if (!el) return;
+          const bar = sprayBarRefs.current[idx];
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top 74%',
+              once: true,
+            },
+            delay: idx * 0.14,
+          });
+          tl.fromTo(
+            el,
+            { clipPath: 'inset(0% 100% 0% 0%)' },
+            { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.9, ease: 'power3.inOut' }
+          );
+          if (bar) {
+            tl.fromTo(
+              bar,
+              { xPercent: -40, opacity: 0.92 },
+              { xPercent: 220, opacity: 0, duration: 0.9, ease: 'power3.inOut' },
+              0
+            );
+          }
+        });
       }
 
       const mm = gsap.matchMedia();
@@ -210,7 +260,6 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({
         });
         scrollTweenRef.current = tween;
 
-        // Parallax outlined background numerals
         bgNumRefs.current.forEach((numEl) => {
           if (!numEl) return;
           gsap.fromTo(
@@ -235,7 +284,7 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({
       cancelAnimationFrame(rafId);
       ctx.revert();
     };
-  }, [scrollVelocityRef]);
+  }, [scrollVelocityRef, liteMode]);
 
   const handleStepNav = (dir: -1 | 1) => {
     const nextIdx = Math.max(0, Math.min(COLLECTION_MODELS.length - 1, activeIndex + dir));
@@ -254,6 +303,7 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({
 
   const handleCardMove = (e: React.MouseEvent<HTMLElement>, idx: number) => {
     if (
+      liteMode ||
       window.innerWidth < 1024 ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     ) {
@@ -266,12 +316,21 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({
     if (card) {
       card.style.transform = `perspective(900px) rotateX(${(-ny * 6).toFixed(2)}deg) rotateY(${(nx * 7).toFixed(2)}deg) skewY(var(--aoa-skew-y, 0deg))`;
     }
+    const shine = cardShineRefs.current[idx];
+    if (shine) {
+      shine.style.opacity = '1';
+      shine.style.transform = `translate3d(${(nx * 65).toFixed(1)}%, ${(ny * 65).toFixed(1)}%, 0)`;
+    }
   };
 
   const handleCardLeave = (idx: number) => {
     const card = cardInnerRefs.current[idx];
     if (card) {
       card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg) skewY(var(--aoa-skew-y, 0deg))';
+    }
+    const shine = cardShineRefs.current[idx];
+    if (shine) {
+      shine.style.opacity = '0';
     }
   };
 
@@ -286,7 +345,7 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
           {/* Left Control & Heading Column */}
           <div className="lg:col-span-4">
-            <SectionEyebrow label="FEATURED COLLECTION" className="mb-5" />
+            <SectionEyebrow label="Featured Collection" partIcon="wheel" className="mb-5" />
 
             <SplitHeading
               as="h2"
@@ -326,7 +385,10 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({
                       type="button"
                       aria-label={`Select ${color.name} finish`}
                       aria-pressed={selected}
-                      onClick={() => setActiveColorId(color.id)}
+                      onClick={() => {
+                        setActiveColorId(color.id);
+                        runSprayMistPulse(color.swatchHex);
+                      }}
                       data-cursor="interactive"
                       className={`w-10 h-10 rounded-full flex items-center justify-center border transition-transform duration-200 cursor-pointer ${
                         selected
@@ -390,14 +452,13 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({
             onMouseLeave={() => setHoverDrag(false)}
             onMouseMove={(e) => setDragPos({ x: e.clientX, y: e.clientY })}
           >
-            {/* Floating "Drag to explore" cursor badge (desktop only) */}
-            {hoverDrag && (
+            {hoverDrag && !liteMode && (
               <div
                 aria-hidden="true"
                 className="hidden lg:flex fixed z-40 pointer-events-none -translate-x-1/2 -translate-y-1/2 items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#F45116] text-white text-[11px] font-semibold tracking-wide shadow-lg"
                 style={{ left: `${dragPos.x}px`, top: `${dragPos.y - 28}px` }}
               >
-                <span>Drag to explore</span>
+                <span>Scroll or Click to Inspect</span>
               </div>
             )}
 
@@ -411,6 +472,7 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({
               {COLLECTION_MODELS.map((car, idx) => (
                 <article
                   key={car.id}
+                  data-card="tilt"
                   ref={(el) => {
                     cardInnerRefs.current[idx] = el;
                   }}
@@ -418,7 +480,6 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({
                   onMouseLeave={() => handleCardLeave(idx)}
                   className="relative shrink-0 w-[86vw] sm:w-[420px] lg:w-[440px] snap-start transition-transform duration-200 ease-out"
                 >
-                  {/* Large Outlined Background Numeral with Parallax */}
                   <span
                     ref={(el) => {
                       bgNumRefs.current[idx] = el;
@@ -429,27 +490,56 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({
                     {car.num}
                   </span>
 
-                  {/* Card Surface */}
+                  {/* Card Surface with Glossy Shine Overlay */}
                   <div className="relative z-10 mt-6 rounded-[30px] bg-[#F5F1EA]/86 backdrop-blur-md border border-[#111111]/8 overflow-hidden shadow-[0_24px_60px_-20px_rgba(17,17,17,0.14)] group">
-                    <div className="relative aspect-[4/3] overflow-hidden bg-[#141312]">
-                      <SmartImage
-                        src={car.image}
-                        alt={car.alt}
-                        loading="lazy"
-                        fallbackTitle={car.title}
-                        style={{ filter: activeColor.imageFilter }}
-                        className="w-full h-full object-cover transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105"
-                      />
-                      {/* Smooth Layered Paint Finish Overlay */}
+                    <div
+                      ref={(el) => {
+                        cardShineRefs.current[idx] = el;
+                      }}
+                      aria-hidden="true"
+                      className="aoa-card-shine"
+                    />
+
+                    {/* Orange-backed Spray-Paint Reveal Viewport */}
+                    <div className="relative aspect-[4/3] overflow-hidden bg-[#F45116]">
                       <div
+                        ref={(el) => {
+                          paintClipRefs.current[idx] = el;
+                        }}
+                        className="relative w-full h-full bg-[#141312]"
+                      >
+                        <SmartImage
+                          src={car.image}
+                          alt={car.alt}
+                          loading="lazy"
+                          fallbackTitle={car.title}
+                          style={{ filter: activeColor.imageFilter }}
+                          className="w-full h-full object-cover transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105"
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 transition-all duration-500"
+                          style={{
+                            backgroundColor: activeColor.tintHex,
+                            mixBlendMode: activeColor.blendMode,
+                            opacity: activeColor.overlayOpacity,
+                          }}
+                        />
+                      </div>
+
+                      {/* Soft Spray-Paint Edge Mist Wipe */}
+                      <div
+                        ref={(el) => {
+                          sprayBarRefs.current[idx] = el;
+                        }}
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 transition-all duration-500"
+                        className="aoa-extra-anim pointer-events-none absolute inset-y-0 left-0 w-24 opacity-0"
                         style={{
-                          backgroundColor: activeColor.tintHex,
-                          mixBlendMode: activeColor.blendMode,
-                          opacity: activeColor.overlayOpacity,
+                          background:
+                            'linear-gradient(90deg, transparent 0%, rgba(244,81,22,0.85) 48%, rgba(255,154,68,0.4) 72%, transparent 100%)',
                         }}
                       />
+
                       <div
                         aria-hidden="true"
                         className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent"
@@ -476,24 +566,24 @@ export const CollectionSection: React.FC<CollectionSectionProps> = ({
                       </div>
                     </div>
 
-                    {/* 3 Precision Specs */}
-                    <div className="p-6 grid grid-cols-3 gap-4 border-t border-[#111111]/8">
+                    {/* 3 Precision Specs with Odometer Readout */}
+                    <div className="relative z-10 p-6 grid grid-cols-3 gap-4 border-t border-[#111111]/8">
                       <div>
                         <span className="block text-[11px] text-[#5C5852]">Power</span>
                         <span className="font-mono-tabular text-sm sm:text-base font-bold text-[#111111]">
-                          {car.power}
+                          <OdometerNumber value={car.power} liteMode={liteMode} />
                         </span>
                       </div>
                       <div>
                         <span className="block text-[11px] text-[#5C5852]">0–100 km/h</span>
                         <span className="font-mono-tabular text-sm sm:text-base font-bold text-[#F45116]">
-                          {car.acceleration}
+                          <OdometerNumber value={car.acceleration} liteMode={liteMode} />
                         </span>
                       </div>
                       <div>
                         <span className="block text-[11px] text-[#5C5852]">Top Speed</span>
                         <span className="font-mono-tabular text-sm sm:text-base font-bold text-[#111111]">
-                          {car.topSpeed}
+                          <OdometerNumber value={car.topSpeed} liteMode={liteMode} />
                         </span>
                       </div>
                     </div>

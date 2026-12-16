@@ -173,7 +173,7 @@ export const TRACK_LAYOUTS: TrackLayout[] = [
     name: 'Figure-8 Sprint',
     subtitle: 'Crossings & punchy exits',
     favoredCar: 'power',
-    favoredReason: 'repeated slow crossings into short burst zones amplify POWER explosive torque exits',
+    favoredReason: 'repeated slow crossings into short burst zones amplify POWER’s explosive torque exits',
     pathD:
       'M 195 108 C 295 108, 340 162, 380 200 C 420 238, 465 292, 565 292 C 668 292, 668 108, 565 108 C 465 108, 420 162, 380 200 C 340 238, 295 292, 195 292 C 92 292, 92 108, 195 108 Z',
     simplePathD:

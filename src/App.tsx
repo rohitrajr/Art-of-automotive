@@ -18,11 +18,12 @@ import { FinalCtaSection } from './components/FinalCtaSection';
 import { Footer } from './components/Footer';
 import { GlobalOverlays } from './components/GlobalOverlays';
 import { LapHud } from './components/LapHud';
-import { ContactModal, DetailModal, ExperienceModal } from './components/Modals';
+import { ContactModal, DetailModal } from './components/Modals';
 import {
   PageTransitionCurtain,
   type PageTransitionHandle,
 } from './components/PageTransitionCurtain';
+import { CarSilhouetteMarquee } from './components/ui/CarSilhouetteMarquee';
 import { EngineAudioEngine } from './utils/engineAudio';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -41,7 +42,7 @@ export default function App() {
   const [liteMode, setLiteMode] = useState(false);
 
   const [contactOpen, setContactOpen] = useState(false);
-  const [experienceOpen, setExperienceOpen] = useState(false);
+  const [driveTrigger, setDriveTrigger] = useState(0);
   const [selectedVehicle, setSelectedVehicle] = useState<VehicleModel | null>(null);
   const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
   const [showAllServices, setShowAllServices] = useState(false);
@@ -61,6 +62,7 @@ export default function App() {
   const lenisRef = useRef<Lenis | null>(null);
   const curtainRef = useRef<PageTransitionHandle | null>(null);
   const audioEngineRef = useRef<EngineAudioEngine | null>(null);
+  const topShockwaveRef = useRef<HTMLDivElement | null>(null);
   const scrollProgressRef = useRef(0);
   const scrollVelocityRef = useRef(0);
 
@@ -79,7 +81,7 @@ export default function App() {
     turboActiveRef.current = turboActive;
   }, [turboActive]);
 
-  const anyModalOpen = Boolean(contactOpen || experienceOpen || selectedVehicle || selectedService || showAllServices);
+  const anyModalOpen = Boolean(contactOpen || selectedVehicle || selectedService || showAllServices);
   const anyModalOpenRef = useRef(anyModalOpen);
   const playZoneActiveRef = useRef(false);
   useEffect(() => {
@@ -105,6 +107,33 @@ export default function App() {
     }
     return () => document.body.classList.remove('aoa-blueprint-mode');
   }, [blueprintMode]);
+
+  // Sync body class for Lite Mode
+  useEffect(() => {
+    if (liteMode) {
+      document.body.classList.add('aoa-lite-mode');
+    } else {
+      document.body.classList.remove('aoa-lite-mode');
+    }
+    return () => document.body.classList.remove('aoa-lite-mode');
+  }, [liteMode]);
+
+  const preloaderDoneRef = useRef(preloaderDone);
+  useEffect(() => {
+    preloaderDoneRef.current = preloaderDone;
+  }, [preloaderDone]);
+
+  // Lock Lenis smooth scrolling while Opening Assembly Intro is running
+  useEffect(() => {
+    const lenis = lenisRef.current;
+    if (!lenis) return;
+    if (!preloaderDone) {
+      lenis.stop();
+    } else {
+      lenis.start();
+      window.requestAnimationFrame(() => ScrollTrigger.refresh());
+    }
+  }, [preloaderDone]);
 
   // Clean up Web Audio Engine on unmount
   useEffect(() => {
@@ -216,6 +245,9 @@ export default function App() {
       smoothWheel: !prefersReduced,
     });
     lenisRef.current = lenis;
+    if (!preloaderDoneRef.current) {
+      lenis.stop();
+    }
 
     lenis.on('scroll', (e: { progress: number; velocity: number }) => {
       const progress = e.progress || 0;
@@ -438,6 +470,19 @@ export default function App() {
     }
   }, []);
 
+  const handleScrollToY = useCallback((top: number) => {
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(top, { duration: 1.0 });
+    } else {
+      window.scrollTo({ top, behavior: 'smooth' });
+    }
+  }, []);
+
+  const handleWatchExperience = useCallback(() => {
+    scrollToSection('experience');
+    setDriveTrigger((n) => n + 1);
+  }, [scrollToSection]);
+
   const handleNavCurtainNavigate = useCallback((sectionId: string) => {
     const target = document.getElementById(sectionId);
     if (!target) return;
@@ -455,16 +500,31 @@ export default function App() {
     }
   }, [scrollToSection]);
 
+  const fireTopShockwave = useCallback(() => {
+    if (liteMode || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!topShockwaveRef.current) return;
+    gsap.killTweensOf(topShockwaveRef.current);
+    gsap.fromTo(
+      topShockwaveRef.current,
+      { scale: 0.2, opacity: 0.9 },
+      { scale: 4.5, opacity: 0, duration: 0.72, ease: 'power3.out' }
+    );
+  }, [liteMode]);
+
   const handleRocketBackToTop = useCallback(() => {
     if (lenisRef.current) {
       lenisRef.current.scrollTo(0, {
-        duration: 0.85,
+        duration: 0.72,
         easing: (t) => (t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2),
+        onComplete: () => {
+          fireTopShockwave();
+        },
       });
     } else {
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.setTimeout(fireTopShockwave, 520);
     }
-  }, []);
+  }, [fireTopShockwave]);
 
   const handlePreloaderComplete = useCallback(() => {
     setPreloaderDone(true);
@@ -472,8 +532,15 @@ export default function App() {
 
   return (
     <div className="min-h-screen relative">
+      {/* Soft Shockwave Ring at top of page when Rocket Back-to-Top arrives */}
+      <div
+        ref={topShockwaveRef}
+        aria-hidden="true"
+        style={{ opacity: 0 }}
+        className="pointer-events-none fixed top-6 left-1/2 -translate-x-1/2 z-[75] w-24 h-24 rounded-full border-2 border-[#F45116] shadow-[0_0_28px_rgba(244,81,22,0.65)] will-change-transform"
+      />
       <Preloader onComplete={handlePreloaderComplete} />
-      <PageTransitionCurtain ref={curtainRef} />
+      <PageTransitionCurtain ref={curtainRef} liteMode={liteMode} />
 
       <GlobalOverlays
         scrollProgressRef={scrollProgressRef}
@@ -482,6 +549,7 @@ export default function App() {
         isDarkTheme={isDarkTheme}
         turboActive={turboActive}
         blueprintMode={blueprintMode}
+        liteMode={liteMode}
       />
 
       <LapHud
@@ -526,13 +594,21 @@ export default function App() {
           ready={preloaderDone}
           scrollVelocityRef={scrollVelocityRef}
           turboActive={turboActive}
+          liteMode={liteMode}
           onExploreClick={() => scrollToSection('collection')}
-          onWatchExperience={() => setExperienceOpen(true)}
+          onWatchExperience={handleWatchExperience}
         />
 
-        <AboutSection />
+        <CarSilhouetteMarquee
+          direction="left"
+          scrollVelocityRef={scrollVelocityRef}
+          liteMode={liteMode}
+        />
+
+        <AboutSection liteMode={liteMode} />
 
         <ServicesSection
+          liteMode={liteMode}
           onSelectService={(svc) => {
             setShowAllServices(false);
             setSelectedService(svc);
@@ -544,8 +620,15 @@ export default function App() {
           }}
         />
 
+        <CarSilhouetteMarquee
+          direction="right"
+          scrollVelocityRef={scrollVelocityRef}
+          liteMode={liteMode}
+        />
+
         <CollectionSection
           scrollVelocityRef={scrollVelocityRef}
+          liteMode={liteMode}
           onSelectVehicle={(car) => {
             setShowAllServices(false);
             setSelectedService(null);
@@ -560,10 +643,23 @@ export default function App() {
           onAutoEnableLiteMode={handleAutoEnableLiteMode}
         />
 
+        <CarSilhouetteMarquee
+          direction="left"
+          scrollVelocityRef={scrollVelocityRef}
+          liteMode={liteMode}
+        />
+
         <PlayZoneSection
           liteMode={liteMode}
           onToggleLiteMode={handleToggleLiteMode}
           onGameActiveChange={handlePlayZoneActiveChange}
+        />
+
+        <CarSilhouetteMarquee
+          direction="right"
+          scrollVelocityRef={scrollVelocityRef}
+          liteMode={liteMode}
+          dark
         />
 
         <Machine3DSection
@@ -575,14 +671,20 @@ export default function App() {
         <CinematicSection
           scrollVelocityRef={scrollVelocityRef}
           onThemeChange={setIsDarkTheme}
+          liteMode={liteMode}
+          driveTrigger={driveTrigger}
+          onReplayDrive={() => scrollToSection('experience')}
+          onScrollToY={handleScrollToY}
         />
 
-        <ProcessSection />
+        <ProcessSection liteMode={liteMode} scrollVelocityRef={scrollVelocityRef} />
 
-        <FinalCtaSection onOpenContact={() => setContactOpen(true)} />
+        <FinalCtaSection liteMode={liteMode} onOpenContact={() => setContactOpen(true)} />
       </main>
 
       <Footer
+        liteMode={liteMode}
+        scrollVelocityRef={scrollVelocityRef}
         onNavigate={handleNavCurtainNavigate}
         onScrollTopRocket={handleRocketBackToTop}
         onReachFooter={handleReachFooter}
@@ -590,12 +692,6 @@ export default function App() {
 
       {/* Interactive Modals */}
       <ContactModal open={contactOpen} onClose={() => setContactOpen(false)} />
-
-      <ExperienceModal
-        open={experienceOpen}
-        onClose={() => setExperienceOpen(false)}
-        onJumpToSection={scrollToSection}
-      />
 
       <DetailModal
         vehicle={selectedVehicle}

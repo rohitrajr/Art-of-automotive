@@ -41,7 +41,7 @@ export const ContactModal: React.FC<ContactModalProps> = ({ open, onClose }) => 
       return;
     }
     if (!message.trim()) {
-      setError('Tell us briefly about your project or commission.');
+      setError('Please share a brief overview of your project or commission.');
       return;
     }
     setError('');
@@ -420,7 +420,7 @@ export const DetailModal: React.FC<DetailModalProps> = ({
                 }}
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#F45116] text-white text-sm font-semibold cursor-pointer"
               >
-                <span>Request Commission Dossier</span>
+                <span>Request Commission Brief</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

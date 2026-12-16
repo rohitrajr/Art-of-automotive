@@ -221,6 +221,64 @@ body.aoa-blueprint-mode img {
   animation: aoa-badge-sweep 3.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
+/* Liquid hover fill & spinning mini wheel on primary orange buttons */
+.aoa-liquid-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.aoa-liquid-wave {
+  position: absolute;
+  left: -15%;
+  right: -15%;
+  top: 100%;
+  height: 220%;
+  border-radius: 42%;
+  background: rgba(17, 17, 17, 0.28);
+  transform: translate3d(0, 0, 0) rotate(0deg);
+  transition: transform 0.58s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.aoa-liquid-btn:hover .aoa-liquid-wave {
+  transform: translate3d(0, -68%, 0) rotate(12deg);
+}
+
+.aoa-liquid-wheel {
+  transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+}
+
+.aoa-liquid-btn:hover .aoa-liquid-wheel {
+  transform: rotate(360deg);
+}
+
+/* Glossy car-paint shine layer for 3D tilt cards */
+.aoa-card-shine {
+  position: absolute;
+  inset: -40%;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 34%,
+    rgba(255, 255, 255, 0.26) 49%,
+    rgba(244, 81, 22, 0.16) 54%,
+    transparent 68%
+  );
+  opacity: 0;
+  transform: translate3d(-40%, -40%, 0);
+  transition: opacity 0.25s ease;
+  z-index: 20;
+}
+
+/* Lite mode disables extras globally */
+body.aoa-lite-mode .aoa-extra-anim,
+body.aoa-lite-mode .aoa-card-shine,
+body.aoa-lite-mode .aoa-liquid-wave {
+  display: none !important;
+}
+
 /* Accessibility focus styles */
 :focus-visible {
   outline: 2px solid #f45116;

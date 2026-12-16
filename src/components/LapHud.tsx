@@ -307,7 +307,7 @@ export const LapHud: React.FC<LapHudProps> = ({
                 className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-[#F45116] hover:bg-[#d9410b] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
               >
                 <Download className="w-4 h-4" aria-hidden="true" />
-                <span>Download my lap card</span>
+                <span>Download Lap Card</span>
               </button>
 
               <button

@@ -279,7 +279,7 @@ export const ENDLESS_TRACKS: EndlessTrackSpec[] = [
     id: 'desert',
     name: 'Desert Dunes',
     difficulty: 3,
-    description: 'Sand patches slow the car, cacti, heat shimmer.',
+    description: 'Sand patches that slow the car, desert cacti, and heat shimmer.',
     skyTop: '#5B2D14',
     skyBottom: '#E9B36E',
     roadColor: '#2C2721',

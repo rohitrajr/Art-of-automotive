@@ -8,6 +8,7 @@ import { MagneticButton } from './ui/MagneticButton';
 gsap.registerPlugin(ScrollTrigger);
 
 interface FinalCtaSectionProps {
+  liteMode?: boolean;
   onOpenContact: () => void;
 }
 
@@ -15,7 +16,10 @@ interface FinalCtaSectionProps {
  * Full-width dark rounded editorial CTA banner with central orange sparkle glow
  * and sweeping SVG light trails.
  */
-export const FinalCtaSection: React.FC<FinalCtaSectionProps> = ({ onOpenContact }) => {
+export const FinalCtaSection: React.FC<FinalCtaSectionProps> = ({
+  liteMode = false,
+  onOpenContact,
+}) => {
   const bannerRef = useRef<HTMLDivElement | null>(null);
   const trailRef = useRef<SVGPathElement | null>(null);
 
@@ -40,7 +44,7 @@ export const FinalCtaSection: React.FC<FinalCtaSectionProps> = ({ onOpenContact 
         }
       );
 
-      if (trailRef.current) {
+      if (trailRef.current && !liteMode) {
         gsap.fromTo(
           trailRef.current,
           { strokeDashoffset: 900 },
@@ -55,7 +59,7 @@ export const FinalCtaSection: React.FC<FinalCtaSectionProps> = ({ onOpenContact 
     }, bannerRef);
 
     return () => ctx.revert();
-  }, []);
+  }, [liteMode]);
 
   return (
     <section
@@ -106,17 +110,21 @@ export const FinalCtaSection: React.FC<FinalCtaSectionProps> = ({ onOpenContact 
 
           <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
             <div className="max-w-2xl">
-              <h2 className="font-display font-extrabold text-[clamp(1.85rem,3.6vw,3.1rem)] leading-[1.06] tracking-[-0.03em] text-[#F5F1EA]">
+              <h2
+                className="font-display font-extrabold text-[clamp(1.85rem,3.6vw,3.1rem)] leading-[1.06] tracking-[-0.03em] text-[#F5F1EA]"
+                style={{ textWrap: 'balance' }}
+              >
                 LET&apos;S DRIVE THE <span className="text-[#F45116]">FUTURE</span> FORWARD.
               </h2>
               <p className="mt-3.5 text-sm sm:text-base text-[#F5F1EA]/70 max-w-lg leading-relaxed">
-                Have a project in mind? Let&apos;s make it extraordinary.
+                Have a project in mind? Let&apos;s build something extraordinary.
               </p>
             </div>
 
             <div className="shrink-0">
               <MagneticButton
                 type="button"
+                liquid={!liteMode}
                 onClick={onOpenContact}
                 className="inline-flex items-center gap-3 px-7 py-4 rounded-full bg-[#F45116] hover:bg-[#d9410b] text-white text-sm font-semibold shadow-[0_14px_34px_-10px_rgba(244,81,22,0.65)]"
               >

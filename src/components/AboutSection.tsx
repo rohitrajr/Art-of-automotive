@@ -5,30 +5,33 @@ import { AOA_IMAGES } from '../config/images';
 import { AsteriskMark, SectionEyebrow } from './ui/AsteriskMark';
 import { SplitHeading } from './ui/SplitHeading';
 import { SmartImage } from './ui/SmartImage';
+import { OdometerNumber } from './ui/OdometerNumber';
 
 gsap.registerPlugin(ScrollTrigger);
 
 interface StatItem {
-  target: number;
-  suffix: string;
+  value: string;
   label: string;
 }
 
 const STATS: StatItem[] = [
-  { target: 120, suffix: '+', label: 'Models Engineered' },
-  { target: 35, suffix: '', label: 'Years of Heritage' },
-  { target: 100, suffix: '%', label: 'Passion for Performance' },
+  { value: '120+', label: 'Models Engineered' },
+  { value: '35', label: 'Years of Heritage' },
+  { value: '100%', label: 'Focus on Craft' },
 ];
+
+interface AboutSectionProps {
+  liteMode?: boolean;
+}
 
 /**
  * About section with circular clip-path reveal expanding from the orange sun,
- * 3 scroll-crossfading photography layers, split-text headline, and animated counters.
+ * 3 scroll-crossfading photography layers, split-text headline, and rolling odometer counters.
  */
-export const AboutSection: React.FC = () => {
+export const AboutSection: React.FC<AboutSectionProps> = ({ liteMode = false }) => {
   const sectionRef = useRef<HTMLElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const layersRef = useRef<(HTMLDivElement | null)[]>([]);
-  const counterRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const asteriskRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -36,7 +39,6 @@ export const AboutSection: React.FC = () => {
     if (prefersReduced) return;
 
     const ctx = gsap.context(() => {
-      // Split-text heading reveal (once)
       const words = sectionRef.current?.querySelectorAll('.about-word-anim');
       if (words && words.length > 0) {
         gsap.fromTo(
@@ -57,27 +59,6 @@ export const AboutSection: React.FC = () => {
         );
       }
 
-      // Animated stat counters
-      STATS.forEach((stat, idx) => {
-        const el = counterRefs.current[idx];
-        if (!el) return;
-        const counter = { val: 0 };
-        gsap.to(counter, {
-          val: stat.target,
-          duration: 1.5,
-          ease: 'power2.out',
-          scrollTrigger: {
-            trigger: el,
-            start: 'top 86%',
-            once: true,
-          },
-          onUpdate: () => {
-            el.textContent = `${Math.round(counter.val)}${stat.suffix}`;
-          },
-        });
-      });
-
-      // Asterisk gentle rotation on scroll
       if (asteriskRef.current) {
         gsap.to(asteriskRef.current, {
           rotation: 180,
@@ -91,10 +72,8 @@ export const AboutSection: React.FC = () => {
         });
       }
 
-      // Desktop-only circular clip-path expansion & 3-image scroll crossfade
       const mm = gsap.matchMedia();
       mm.add('(min-width: 1024px)', () => {
-        // Circular clip-path expanding from the orange sun core
         gsap.fromTo(
           cardRef.current,
           { clipPath: 'circle(16% at 39% 44%)', y: 40 },
@@ -111,7 +90,6 @@ export const AboutSection: React.FC = () => {
           }
         );
 
-        // 3 stacked images crossfade smoothly as user scrolls through About
         const layer1 = layersRef.current[1];
         const layer2 = layersRef.current[2];
         if (layer1 && layer2) {
@@ -143,7 +121,7 @@ export const AboutSection: React.FC = () => {
     >
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
-          {/* Left: Rounded Image Card with Circular Clip-Path Reveal & 3 Stacked Crossfade Images */}
+          {/* Left: Rounded Image Card with Circular Clip-Path Reveal */}
           <div className="lg:col-span-5">
             <div
               ref={cardRef}
@@ -168,13 +146,11 @@ export const AboutSection: React.FC = () => {
                 </div>
               ))}
 
-              {/* Subtle bottom gradient for caption legibility */}
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15"
               />
 
-              {/* Small "About AOA" tag requested in design */}
               <div className="absolute top-5 left-5 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#111111]/78 backdrop-blur-md text-[#F5F1EA] text-xs font-medium border border-white/15">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#F45116]" aria-hidden="true" />
                 <span>About AOA</span>
@@ -182,46 +158,39 @@ export const AboutSection: React.FC = () => {
             </div>
           </div>
 
-          {/* Right: Editorial Narrative, Stats & Asterisk Decoration */}
+          {/* Right: Editorial Narrative & Rolling Odometer Counters */}
           <div className="lg:col-span-6 lg:pl-6">
             <div className="rounded-[28px] bg-[#F5F1EA]/80 backdrop-blur-md p-6 sm:p-8 border border-[#111111]/8">
-            <SectionEyebrow label="ABOUT AOA" className="mb-5" />
+              <SectionEyebrow label="About AOA" partIcon="piston" className="mb-5" />
 
-            <SplitHeading
-              as="h2"
-              outlineToFill
-              wordClassName="split-word-inner about-word-anim"
-              className="font-display font-extrabold text-[clamp(2rem,3.6vw,3.35rem)] leading-[1.04] tracking-[-0.035em] text-[#111111]"
-              lines={[
-                { tokens: [{ text: 'More than machines.' }] },
-                { tokens: [{ text: 'A passion for' }, { text: 'perfection.', accent: true }] },
-              ]}
-            />
+              <SplitHeading
+                as="h2"
+                outlineToFill
+                wordClassName="split-word-inner about-word-anim"
+                className="font-display font-extrabold text-[clamp(2rem,3.6vw,3.35rem)] leading-[1.04] tracking-[-0.035em] text-[#111111]"
+                lines={[
+                  { tokens: [{ text: 'More than machines.' }] },
+                  { tokens: [{ text: 'A passion for' }, { text: 'perfection.', accent: true }] },
+                ]}
+              />
 
-            <p className="mt-6 text-base sm:text-[17px] text-[#5C5852] leading-relaxed max-w-xl">
-              Founded at the intersection of coachbuilding heritage and contemporary digital craft, AOA designs and engineers bespoke high-performance vehicles alongside flagship interactive brand experiences. Every curve, intake, and millisecond of telemetry is sculpted to move people emotionally.
-            </p>
+              <p className="mt-6 text-base sm:text-[17px] text-[#5C5852] leading-relaxed max-w-xl">
+                Founded at the crossroads of coachbuilding heritage and modern digital craft, AOA builds bespoke performance vehicles and interactive flagship experiences. Every line, intake, and millisecond of telemetry is tuned to move people emotionally.
+              </p>
 
-            {/* Three Animated Stats */}
-            <div className="mt-10 pt-8 border-t border-[#111111]/12 grid grid-cols-3 gap-5 sm:gap-8">
-              {STATS.map((stat, idx) => (
-                <div key={stat.label}>
-                  <div className="font-display font-extrabold text-3xl sm:text-4xl lg:text-[42px] tracking-[-0.03em] text-[#111111] tabular-nums">
-                    <span
-                      ref={(el) => {
-                        counterRefs.current[idx] = el;
-                      }}
-                    >
-                      {stat.target}
-                      {stat.suffix}
-                    </span>
+              {/* Three Rolling Odometer Stats */}
+              <div className="mt-10 pt-8 border-t border-[#111111]/12 grid grid-cols-3 gap-5 sm:gap-8">
+                {STATS.map((stat) => (
+                  <div key={stat.label}>
+                    <div className="font-display font-extrabold text-3xl sm:text-4xl lg:text-[42px] tracking-[-0.03em] text-[#111111]">
+                      <OdometerNumber value={stat.value} liteMode={liteMode} />
+                    </div>
+                    <p className="mt-1.5 text-xs sm:text-[13px] font-medium text-[#5C5852] leading-snug">
+                      {stat.label}
+                    </p>
                   </div>
-                  <p className="mt-1.5 text-xs sm:text-[13px] font-medium text-[#5C5852] leading-snug">
-                    {stat.label}
-                  </p>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
             </div>
           </div>
 

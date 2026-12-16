@@ -15,7 +15,7 @@ export interface SplitLine {
 
 /**
  * Renders text split into masked lines and word spans for staggered GSAP reveals.
- * Supports optional scrubbed outline-to-fill reveal as the heading crosses viewport center.
+ * Supports scrubbed outline-to-fill reveals and a subtle one-time orange chromatic glitch-in on enter.
  */
 export const SplitHeading: React.FC<{
   lines: SplitLine[];
@@ -24,6 +24,7 @@ export const SplitHeading: React.FC<{
   wordClassName?: string;
   outlineToFill?: boolean;
   dark?: boolean;
+  glitch?: boolean;
   'data-split-root'?: string;
 }> = ({
   lines,
@@ -32,51 +33,85 @@ export const SplitHeading: React.FC<{
   wordClassName = 'split-word-inner',
   outlineToFill = false,
   dark = false,
+  glitch = true,
   ...rest
 }) => {
   const rootRef = useRef<HTMLHeadingElement | null>(null);
+  const glitchOverlayRef = useRef<HTMLSpanElement | null>(null);
 
   const plainText = lines
     .map((line) => line.tokens.map((t) => t.text).join(' '))
     .join(' ');
 
   useEffect(() => {
-    if (!outlineToFill || !rootRef.current) return;
+    if (!rootRef.current) return;
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) return;
 
     const ctx = gsap.context(() => {
-      const fills = rootRef.current?.querySelectorAll('[data-outline-fill]');
-      if (!fills || fills.length === 0) return;
+      if (outlineToFill) {
+        const fills = rootRef.current?.querySelectorAll('[data-outline-fill]');
+        if (fills && fills.length > 0) {
+          gsap.fromTo(
+            fills,
+            { clipPath: 'inset(0% 100% 0% 0%)' },
+            {
+              clipPath: 'inset(0% 0% 0% 0%)',
+              stagger: 0.04,
+              ease: 'none',
+              scrollTrigger: {
+                trigger: rootRef.current,
+                start: 'top 84%',
+                end: 'top 42%',
+                scrub: 0.45,
+              },
+            }
+          );
+        }
+      }
 
-      gsap.fromTo(
-        fills,
-        { clipPath: 'inset(0% 100% 0% 0%)' },
-        {
-          clipPath: 'inset(0% 0% 0% 0%)',
-          stagger: 0.04,
-          ease: 'none',
+      // Subtle one-time chromatic orange offset flicker on viewport enter
+      if (glitch && glitchOverlayRef.current && !document.body.classList.contains('aoa-lite-mode')) {
+        const tl = gsap.timeline({
           scrollTrigger: {
             trigger: rootRef.current,
-            start: 'top 84%',
-            end: 'top 42%',
-            scrub: 0.45,
+            start: 'top 85%',
+            once: true,
           },
-        }
-      );
+        });
+        tl.set(glitchOverlayRef.current, { opacity: 0.55, x: 4 })
+          .to(glitchOverlayRef.current, { x: -3, opacity: 0.4, duration: 0.06, ease: 'none' })
+          .to(glitchOverlayRef.current, { x: 2, opacity: 0.25, duration: 0.05, ease: 'none' })
+          .to(glitchOverlayRef.current, { x: 0, opacity: 0, duration: 0.08, ease: 'power2.out' });
+      }
     }, rootRef);
 
     return () => ctx.revert();
-  }, [outlineToFill]);
+  }, [outlineToFill, glitch]);
 
   return (
     <Tag
       ref={rootRef}
-      className={className}
+      className={`relative ${className}`}
       aria-label={plainText}
       style={{ textWrap: 'balance' }}
       {...rest}
     >
+      {/* Subtle one-time chromatic glitch echo */}
+      {glitch && (
+        <span
+          ref={glitchOverlayRef}
+          aria-hidden="true"
+          className="aoa-extra-anim pointer-events-none select-none absolute inset-0 text-[#F45116] opacity-0"
+        >
+          {lines.map((line, i) => (
+            <span key={i} className="block">
+              {line.tokens.map((t) => t.text).join(' ')}
+            </span>
+          ))}
+        </span>
+      )}
+
       {lines.map((line, lineIdx) => (
         <span key={lineIdx} className="split-line-mask" aria-hidden="true">
           {line.tokens.map((token, tokenIdx) => {

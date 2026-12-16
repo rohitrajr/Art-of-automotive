@@ -104,9 +104,14 @@ export const TheJourney: React.FC<TheJourneyProps> = ({
     []
   );
 
-  const [docDims, setDocDims] = useState({
+  const [docDims, setDocDims] = useState<{
+    width: number;
+    height: number;
+    parkY?: number;
+  }>({
     width: typeof window !== 'undefined' ? window.innerWidth : 1440,
     height: typeof document !== 'undefined' ? Math.max(4800, document.documentElement.scrollHeight) : 6400,
+    parkY: undefined,
   });
   const [routeChoice, setRouteChoice] = useState<RouteChoice>('scenic');
   const [activeMilestoneIdx, setActiveMilestoneIdx] = useState(-1);
@@ -134,9 +139,15 @@ export const TheJourney: React.FC<TheJourneyProps> = ({
     const measure = () => {
       const w = document.documentElement.clientWidth || window.innerWidth;
       const h = Math.max(document.documentElement.scrollHeight, window.innerHeight * 4);
+      const garageEl = document.getElementById('footer-garage');
+      const parkY = garageEl
+        ? Math.round(garageEl.getBoundingClientRect().top + window.scrollY - 68)
+        : undefined;
       setDocDims((prev) =>
-        Math.abs(prev.width - w) > 8 || Math.abs(prev.height - h) > 24
-          ? { width: w, height: h }
+        Math.abs(prev.width - w) > 8 ||
+        Math.abs(prev.height - h) > 24 ||
+        Math.abs((prev.parkY ?? 0) - (parkY ?? 0)) > 16
+          ? { width: w, height: h, parkY }
           : prev
       );
     };
@@ -158,8 +169,8 @@ export const TheJourney: React.FC<TheJourneyProps> = ({
 
   const isMobile = docDims.width < 1024;
   const roadGeo = useMemo(
-    () => buildRoadGeometry(docDims.width, docDims.height, isMobile),
-    [docDims.width, docDims.height, isMobile]
+    () => buildRoadGeometry(docDims.width, docDims.height, isMobile, docDims.parkY),
+    [docDims.width, docDims.height, isMobile, docDims.parkY]
   );
 
   // Keyboard Fork Selection (ArrowLeft = Scenic, ArrowRight = Speed)

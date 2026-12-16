@@ -42,7 +42,8 @@ export interface RoadGeometryData {
 export function buildRoadGeometry(
   rawWidth: number,
   rawHeight: number,
-  isMobile: boolean
+  isMobile: boolean,
+  customParkY?: number
 ): RoadGeometryData {
   const W = Math.max(320, rawWidth);
   const H = Math.max(3600, rawHeight);
@@ -104,10 +105,14 @@ export function buildRoadGeometry(
   const scenicBranchD = `M ${forkPoint.x} ${forkPoint.y} ${scenicBranchSegments}`;
   const speedBranchD = `M ${forkPoint.x} ${forkPoint.y} ${speedBranchSegments}`;
 
-  // Segment 3: Rejoin -> Final Sweeps -> Open Arrival Parking Stage above Footer
+  // Segment 3: Rejoin -> Final Sweeps -> Open Arrival Parking Stage above Footer Garage
+  const fallbackParkY = H - (isMobile ? 595 : 620);
   const parkPoint = {
     x: isMobile ? px(0.58) : px(0.76),
-    y: H - (isMobile ? 595 : 620),
+    y:
+      typeof customParkY === 'number' && customParkY > 1200
+        ? Math.min(H - 420, Math.max(H * 0.72, customParkY))
+        : fallbackParkY,
   };
 
   const postRejoin = isMobile

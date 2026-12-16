@@ -676,7 +676,7 @@ export const Machine3DSection: React.FC<Machine3DSectionProps> = ({
       <div className="relative z-10 max-w-[1440px] mx-auto w-full px-5 sm:px-8 lg:px-12 pointer-events-none">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
           <div>
-            <SectionEyebrow label="THE MACHINE" dark className="mb-3" />
+            <SectionEyebrow label="THE MACHINE" dark partIcon="spoiler" className="mb-3" />
             <SplitHeading
               as="h2"
               outlineToFill
@@ -693,7 +693,7 @@ export const Machine3DSection: React.FC<Machine3DSectionProps> = ({
               <span className="font-mono-tabular text-[#F45116] font-bold block">
                 AOA-01 Procedural Prototype
               </span>
-              Drop a custom glTF asset at{' '}
+              Add a custom glTF model at{' '}
               <code className="text-white">/public/models/car.glb</code> to override.
             </div>
           )}
@@ -709,7 +709,7 @@ export const Machine3DSection: React.FC<Machine3DSectionProps> = ({
                 {activeStop.num} / 0{CAMERA_STOPS.length}
               </span>
               <span className="text-xs uppercase tracking-[0.16em] text-[#F5F1EA]/60">
-                Camera Position
+                Camera Angle
               </span>
             </div>
             <h3 className="font-display text-lg sm:text-xl font-bold text-white mt-0.5">
