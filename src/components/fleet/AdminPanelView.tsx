@@ -57,7 +57,6 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onBackHome }) =>
     signOut,
     cars,
     firestoreCarIds,
-    carsLoadedFromFirestore,
     carsLoading,
     carsError,
     adminRequests,
@@ -237,13 +236,13 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({ onBackHome }) =>
     setImportingDefaults(true);
     setFeedback(null);
     try {
-      const existingIds = new Set(carsLoadedFromFirestore ? cars.map((c) => c.id) : []);
+      const existingIds = new Set(firestoreCarIds);
       const count = await importDefaultFourCarsToFirestore(existingIds);
       setFeedback({
         type: 'ok',
         text:
           count > 0
-            ? `Imported ${count} main cars into Firestore with unset prices. Click Edit to enter real prices.`
+            ? `Synced ${count} main car${count > 1 ? 's' : ''} into Firestore with unset prices. Click Edit & Price to enter real prices.`
             : 'All four main cars are already in Firestore.',
       });
     } catch (err) {
