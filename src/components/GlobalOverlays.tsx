@@ -13,11 +13,11 @@ interface GlobalOverlaysProps {
 
 function getGearForSection(sectionNumStr: string): number {
   const num = parseInt(sectionNumStr, 10) || 1;
-  if (num <= 2) return 1;
-  if (num <= 4) return 2;
-  if (num <= 6) return 3;
-  if (num === 7) return 4;
-  if (num === 8) return 5;
+  if (num <= 3) return 1;
+  if (num <= 5) return 2;
+  if (num <= 7) return 3;
+  if (num <= 9) return 4;
+  if (num === 10) return 5;
   return 6;
 }
 
@@ -451,7 +451,7 @@ export const GlobalOverlays: React.FC<GlobalOverlaysProps> = ({
           </span>
         </span>
         <span className="opacity-40">/</span>
-        <span className="opacity-70">11</span>
+        <span className="opacity-70">12</span>
       </div>
 
       {/* Desktop Custom Cursor: Spinning Wheel over cards, ring over links */}

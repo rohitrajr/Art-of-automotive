@@ -1,0 +1,273 @@
+{
+  "entities": {
+    "Car": {
+      "title": "Car",
+      "description": "Fleet vehicle displayed in the cinematic showcase and available for ride or daily rental requests.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Display name of the car."
+        },
+        "details": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 800,
+          "description": "Specifications and story details shown to visitors."
+        },
+        "image": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 700000,
+          "description": "Relative asset path or compressed JPEG data URL (<500 KB binary)."
+        },
+        "ridePrice": {
+          "type": "number",
+          "description": "Price for a single curated ride experience (positive number or null if unset)."
+        },
+        "rentPrice": {
+          "type": "number",
+          "description": "Daily rental price (positive number or null if unset)."
+        },
+        "available": {
+          "type": "boolean",
+          "description": "Whether visitors can currently request bookings for this car."
+        },
+        "hidden": {
+          "type": "boolean",
+          "description": "When true, hidden from public visitors and visible only to the admin."
+        },
+        "scenePreset": {
+          "type": "string",
+          "enum": [
+            "graffiti-drift",
+            "mountain-hairpin",
+            "illustrated-turn",
+            "yellow-jump",
+            "standard"
+          ],
+          "description": "Scroll animation scene choreography preset."
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Display order across the showcase."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "name",
+        "details",
+        "image",
+        "ridePrice",
+        "rentPrice",
+        "available",
+        "hidden",
+        "scenePreset",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BookingRequest": {
+      "title": "BookingRequest",
+      "description": "Visitor ride or daily rental booking request.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the requester."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 180,
+          "description": "Verified Google account email of the requester."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["ride", "rent"],
+          "description": "Whether this is a single ride or multi-day rental."
+        },
+        "carId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document ID of the requested car in /cars."
+        },
+        "carName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Snapshot display name of the requested car."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Full name of the requester."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "description": "Contact phone number."
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10,
+          "description": "Requested start date (YYYY-MM-DD)."
+        },
+        "time": {
+          "type": "string",
+          "pattern": "^\\d{2}:\\d{2}$",
+          "maxLength": 5,
+          "description": "Requested pickup time (HH:MM)."
+        },
+        "returnDate": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Return date (YYYY-MM-DD) for rentals, or empty string for rides."
+        },
+        "pickup": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200,
+          "description": "Pickup location or track gate."
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optional notes from the visitor."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Approved", "Rejected", "Completed", "Cancelled"],
+          "description": "Lifecycle state of the booking request."
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 600,
+          "description": "Optional note recorded by the admin."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "email",
+        "type",
+        "carId",
+        "carName",
+        "name",
+        "phone",
+        "date",
+        "time",
+        "returnDate",
+        "pickup",
+        "message",
+        "status",
+        "adminNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomerProfile": {
+      "title": "CustomerProfile",
+      "description": "Private customer profile written server-side during username/password registration.",
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 24,
+          "description": "Display username chosen at registration."
+        },
+        "usernameLower": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 24,
+          "description": "Lowercase normalized username."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 180,
+          "description": "Recovery email stored for password resets and admin customer management."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server sign-up timestamp."
+        }
+      },
+      "required": ["username", "usernameLower", "email", "createdAt"]
+    },
+    "UsernameIndex": {
+      "title": "UsernameIndex",
+      "description": "Server-only lookup document mapping lowercase usernames to Firebase Auth UIDs.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["uid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/cars/{carId}": {
+      "schema": {
+        "$ref": "#/entities/Car"
+      },
+      "description": "Fleet catalog managed by admin (rr9831204@gmail.com). Publicly readable when hidden == false."
+    },
+    "/requests/{requestId}": {
+      "schema": {
+        "$ref": "#/entities/BookingRequest"
+      },
+      "description": "Customer ride and rental booking requests. Signed-in users read/create/cancel only their own pending records; admin manages all."
+    },
+    "/customers/{uid}": {
+      "schema": {
+        "$ref": "#/entities/CustomerProfile"
+      },
+      "description": "Customer profiles. Users read only their own document; Google-verified admin reads all; writes are server-only via Firebase Admin SDK."
+    },
+    "/usernames/{username}": {
+      "schema": {
+        "$ref": "#/entities/UsernameIndex"
+      },
+      "description": "Server-only username uniqueness & lookup index. Denied to all direct client reads/writes."
+    }
+  }
+}

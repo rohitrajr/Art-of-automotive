@@ -1,10 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Preloader } from './components/Preloader';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
+import { CinematicCarScenes } from './components/fleet/CinematicCarScenes';
+import { BookingModal } from './components/fleet/BookingModal';
+import { MyRequestsView } from './components/fleet/MyRequestsView';
+import { AdminPanelView } from './components/fleet/AdminPanelView';
 import { AboutSection } from './components/AboutSection';
 import { ServicesSection, type ServiceItem } from './components/ServicesSection';
 import { CollectionSection, type VehicleModel } from './components/CollectionSection';
@@ -25,14 +29,67 @@ import {
 } from './components/PageTransitionCurtain';
 import { CarSilhouetteMarquee } from './components/ui/CarSilhouetteMarquee';
 import { EngineAudioEngine } from './utils/engineAudio';
+import { AuthFleetProvider, useAuthFleet } from './context/AuthFleetContext';
+import type { BookingType, CarRecord } from './types/fleet';
 
 gsap.registerPlugin(ScrollTrigger);
 
-export default function App() {
-  const [preloaderDone, setPreloaderDone] = useState(false);
+type AppRoute = '/' | '/my-requests' | '/admin';
+
+function readRouteFromPath(): AppRoute {
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  if (path === '/admin') return '/admin';
+  if (path === '/my-requests') return '/my-requests';
+  return '/';
+}
+
+class AppErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; message: string }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, message: error.message || 'Unexpected rendering error.' };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-[#F5F1EA] text-[#111111] flex items-center justify-center p-6">
+          <div className="max-w-md w-full rounded-2xl border border-red-300 bg-white p-6 space-y-3 text-center shadow-sm">
+            <h1 className="font-display text-xl font-bold">Something went wrong</h1>
+            <p className="text-xs text-[#5C5852]">{this.state.message}</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="px-5 py-2.5 rounded-full bg-[#F45116] text-white text-xs font-semibold cursor-pointer"
+            >
+              Reload Page
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function AppContent() {
+  const {
+    user,
+    isAdmin,
+    visibleCars,
+    carsLoading,
+    carsError,
+  } = useAuthFleet();
+
+  const [currentRoute, setCurrentRoute] = useState<AppRoute>(() => readRouteFromPath());
+  const [preloaderDone, setPreloaderDone] = useState(() => readRouteFromPath() !== '/');
   const [activeSectionId, setActiveSectionId] = useState('hero');
   const [activeSectionNumber, setActiveSectionNumber] = useState('01');
-  const [isDarkTheme, setIsDarkTheme] = useState(false);
+  const [experienceDark, setExperienceDark] = useState(false);
 
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [blueprintMode, setBlueprintMode] = useState(false);
@@ -46,6 +103,33 @@ export default function App() {
   const [selectedVehicle, setSelectedVehicle] = useState<VehicleModel | null>(null);
   const [selectedService, setSelectedService] = useState<ServiceItem | null>(null);
   const [showAllServices, setShowAllServices] = useState(false);
+
+  // Booking modal state
+  const [bookingOpen, setBookingOpen] = useState(false);
+  const [bookingCar, setBookingCar] = useState<CarRecord | null>(null);
+  const [bookingType, setBookingType] = useState<BookingType>('ride');
+
+  useEffect(() => {
+    const onPop = () => setCurrentRoute(readRouteFromPath());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const navigateRoute = useCallback((route: AppRoute) => {
+    const targetPath = route === '/' ? '/' : route;
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+    setCurrentRoute(route);
+    setPreloaderDone(true);
+    if (lenisRef.current) {
+      lenisRef.current.start();
+      lenisRef.current.scrollTo(0, { immediate: true });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    window.requestAnimationFrame(() => ScrollTrigger.refresh());
+  }, []);
 
   // Lap HUD state synced cleanly at ~20fps from refs
   const [lapStats, setLapStats] = useState({
@@ -81,12 +165,16 @@ export default function App() {
     turboActiveRef.current = turboActive;
   }, [turboActive]);
 
-  const anyModalOpen = Boolean(contactOpen || selectedVehicle || selectedService || showAllServices);
+  const anyModalOpen = Boolean(
+    contactOpen || bookingOpen || selectedVehicle || selectedService || showAllServices
+  );
   const anyModalOpenRef = useRef(anyModalOpen);
   const playZoneActiveRef = useRef(false);
   useEffect(() => {
     anyModalOpenRef.current = anyModalOpen;
   }, [anyModalOpen]);
+
+  const isDarkTheme = experienceDark;
 
   // Sync body class for dark theme inversion around Cinematic Experience
   useEffect(() => {
@@ -131,7 +219,10 @@ export default function App() {
       lenis.stop();
     } else {
       lenis.start();
-      window.requestAnimationFrame(() => ScrollTrigger.refresh());
+      window.requestAnimationFrame(() => {
+        ScrollTrigger.sort();
+        ScrollTrigger.refresh();
+      });
     }
   }, [preloaderDone]);
 
@@ -344,11 +435,11 @@ export default function App() {
     };
     hudRaf = requestAnimationFrame(sampleTelemetry);
 
-    // Track active section & global counter (01 / 11) + rounded clip-path section transitions
+    // Track active section & global counter (01 / 13) + rounded clip-path section transitions
     const ctx = gsap.context(() => {
       const sections = document.querySelectorAll<HTMLElement>('section[data-section-index], footer[data-section-index]');
-      sections.forEach((sec) => {
-        const idxStr = sec.getAttribute('data-section-index') || '01';
+      sections.forEach((sec, domIdx) => {
+        const idxStr = String(domIdx + 1).padStart(2, '0');
         const secId = sec.getAttribute('id') || 'hero';
 
         ScrollTrigger.create({
@@ -401,11 +492,15 @@ export default function App() {
     window.addEventListener('resize', handleResize);
 
     const handleImagesLoaded = () => {
+      ScrollTrigger.sort();
       ScrollTrigger.refresh();
     };
     window.addEventListener('load', handleImagesLoaded);
 
-    const refreshTimeout = window.setTimeout(() => ScrollTrigger.refresh(), 500);
+    const refreshTimeout = window.setTimeout(() => {
+      ScrollTrigger.sort();
+      ScrollTrigger.refresh();
+    }, 500);
 
     return () => {
       cancelAnimationFrame(hudRaf);
@@ -484,6 +579,25 @@ export default function App() {
   }, [scrollToSection]);
 
   const handleNavCurtainNavigate = useCallback((sectionId: string) => {
+    if (currentRoute !== '/') {
+      if (window.location.pathname !== '/') {
+        window.history.pushState({}, '', '/');
+      }
+      setCurrentRoute('/');
+      setPreloaderDone(true);
+      window.setTimeout(() => {
+        const el = document.getElementById(sectionId);
+        if (el) {
+          if (lenisRef.current) {
+            lenisRef.current.scrollTo(el, { duration: 0.9 });
+          } else {
+            el.scrollIntoView({ behavior: 'smooth' });
+          }
+        }
+        ScrollTrigger.refresh();
+      }, 120);
+      return;
+    }
     const target = document.getElementById(sectionId);
     if (!target) return;
     if (curtainRef.current) {
@@ -498,7 +612,7 @@ export default function App() {
     } else {
       scrollToSection(sectionId);
     }
-  }, [scrollToSection]);
+  }, [currentRoute, scrollToSection]);
 
   const fireTopShockwave = useCallback(() => {
     if (liteMode || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -542,34 +656,41 @@ export default function App() {
       <Preloader onComplete={handlePreloaderComplete} />
       <PageTransitionCurtain ref={curtainRef} liteMode={liteMode} />
 
-      <GlobalOverlays
-        scrollProgressRef={scrollProgressRef}
-        scrollVelocityRef={scrollVelocityRef}
-        activeSectionNumber={activeSectionNumber}
-        isDarkTheme={isDarkTheme}
-        turboActive={turboActive}
-        blueprintMode={blueprintMode}
-        liteMode={liteMode}
-      />
+      {currentRoute === '/' && (
+        <>
+          <GlobalOverlays
+            scrollProgressRef={scrollProgressRef}
+            scrollVelocityRef={scrollVelocityRef}
+            activeSectionNumber={activeSectionNumber}
+            isDarkTheme={isDarkTheme}
+            turboActive={turboActive}
+            blueprintMode={blueprintMode}
+            liteMode={liteMode}
+          />
 
-      <LapHud
-        lapStarted={lapStats.started}
-        lapFinished={lapStats.finished}
-        lapTimeMs={lapStats.timeMs}
-        gForce={lapStats.gForce}
-        peakG={lapStats.peakG}
-        topSpeedKmh={lapStats.topSpeed}
-        scrollProgress={lapStats.progress}
-        isDarkTheme={isDarkTheme}
-        blueprintMode={blueprintMode}
-        turboActive={turboActive}
-        showFinishBanner={showFinishBanner}
-        onDismissFinish={() => setShowFinishBanner(false)}
-        onResetLap={handleResetLap}
-      />
+          <LapHud
+            lapStarted={lapStats.started}
+            lapFinished={lapStats.finished}
+            lapTimeMs={lapStats.timeMs}
+            gForce={lapStats.gForce}
+            peakG={lapStats.peakG}
+            topSpeedKmh={lapStats.topSpeed}
+            scrollProgress={lapStats.progress}
+            isDarkTheme={isDarkTheme}
+            blueprintMode={blueprintMode}
+            turboActive={turboActive}
+            showFinishBanner={showFinishBanner}
+            onDismissFinish={() => setShowFinishBanner(false)}
+            onResetLap={handleResetLap}
+          />
+        </>
+      )}
 
       <Navbar
         activeSectionId={activeSectionId}
+        currentRoute={currentRoute}
+        isAdmin={isAdmin}
+        userEmail={user?.email || null}
         isDarkTheme={isDarkTheme}
         audioEnabled={audioEnabled}
         blueprintMode={blueprintMode}
@@ -578,34 +699,53 @@ export default function App() {
         onToggleBlueprint={handleToggleBlueprint}
         onToggleJourney={handleToggleJourney}
         onNavigate={handleNavCurtainNavigate}
+        onNavigateRoute={navigateRoute}
         onOpenContact={() => setContactOpen(true)}
       />
 
-      <TheJourney
-        ready={preloaderDone}
-        skipped={journeySkipped}
-        scrollVelocityRef={scrollVelocityRef}
-        turboActive={turboActive}
-        onReplayScrollTop={handleRocketBackToTop}
-      />
+      {currentRoute === '/admin' ? (
+        <AdminPanelView onBackHome={() => navigateRoute('/')} />
+      ) : currentRoute === '/my-requests' ? (
+        <MyRequestsView onBackHome={() => navigateRoute('/')} />
+      ) : (
+        <>
+          <TheJourney
+            ready={preloaderDone}
+            skipped={journeySkipped}
+            scrollVelocityRef={scrollVelocityRef}
+            turboActive={turboActive}
+            onReplayScrollTop={handleRocketBackToTop}
+          />
 
-      <main className="relative z-10">
-        <HeroSection
-          ready={preloaderDone}
-          scrollVelocityRef={scrollVelocityRef}
-          turboActive={turboActive}
-          liteMode={liteMode}
-          onExploreClick={() => scrollToSection('collection')}
-          onWatchExperience={handleWatchExperience}
-        />
+          <main className="relative z-10">
+            <HeroSection
+              ready={preloaderDone}
+              scrollVelocityRef={scrollVelocityRef}
+              turboActive={turboActive}
+              liteMode={liteMode}
+              onExploreClick={() => scrollToSection('fleet-showcase')}
+              onWatchExperience={handleWatchExperience}
+            />
 
-        <CarSilhouetteMarquee
-          direction="left"
-          scrollVelocityRef={scrollVelocityRef}
-          liteMode={liteMode}
-        />
+            <CarSilhouetteMarquee
+              direction="left"
+              scrollVelocityRef={scrollVelocityRef}
+              liteMode={liteMode}
+            />
 
-        <AboutSection liteMode={liteMode} />
+            <CinematicCarScenes
+              cars={visibleCars}
+              loading={carsLoading}
+              error={carsError}
+              liteMode={liteMode}
+              onRequestBooking={(car, type) => {
+                setBookingCar(car);
+                setBookingType(type);
+                setBookingOpen(true);
+              }}
+            />
+
+            <AboutSection liteMode={liteMode} />
 
         <ServicesSection
           liteMode={liteMode}
@@ -670,7 +810,7 @@ export default function App() {
 
         <CinematicSection
           scrollVelocityRef={scrollVelocityRef}
-          onThemeChange={setIsDarkTheme}
+          onThemeChange={setExperienceDark}
           liteMode={liteMode}
           driveTrigger={driveTrigger}
           onReplayDrive={() => scrollToSection('experience')}
@@ -682,15 +822,25 @@ export default function App() {
         <FinalCtaSection liteMode={liteMode} onOpenContact={() => setContactOpen(true)} />
       </main>
 
-      <Footer
-        liteMode={liteMode}
-        scrollVelocityRef={scrollVelocityRef}
-        onNavigate={handleNavCurtainNavigate}
-        onScrollTopRocket={handleRocketBackToTop}
-        onReachFooter={handleReachFooter}
-      />
+            <Footer
+              liteMode={liteMode}
+              scrollVelocityRef={scrollVelocityRef}
+              onNavigate={handleNavCurtainNavigate}
+              onScrollTopRocket={handleRocketBackToTop}
+              onReachFooter={handleReachFooter}
+            />
+        </>
+      )}
 
       {/* Interactive Modals */}
+      <BookingModal
+        open={bookingOpen}
+        initialCar={bookingCar}
+        initialType={bookingType}
+        onClose={() => setBookingOpen(false)}
+        onOpenMyRequests={() => navigateRoute('/my-requests')}
+      />
+
       <ContactModal open={contactOpen} onClose={() => setContactOpen(false)} />
 
       <DetailModal
@@ -709,5 +859,15 @@ export default function App() {
         onOpenContact={() => setContactOpen(true)}
       />
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AppErrorBoundary>
+      <AuthFleetProvider>
+        <AppContent />
+      </AuthFleetProvider>
+    </AppErrorBoundary>
   );
 }

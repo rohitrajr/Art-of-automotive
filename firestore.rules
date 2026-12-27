@@ -1,0 +1,259 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email == 'rr9831204@gmail.com'
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    function isValidImageString(img) {
+      return img is string
+        && img.size() >= 1
+        && img.size() <= 700000
+        && (
+          img.matches('^/assets/.*')
+          || img.matches('^https://.*')
+          || img.matches('^data:image/(jpeg|jpg|png|webp);base64,.*')
+        );
+    }
+
+    function isValidPrice(price) {
+      return price == null || ((price is number) && price > 0 && price <= 10000000);
+    }
+
+    function isValidCar(data) {
+      return data.keys().hasAll([
+          'name',
+          'details',
+          'image',
+          'ridePrice',
+          'rentPrice',
+          'available',
+          'hidden',
+          'scenePreset',
+          'sortOrder',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name',
+          'details',
+          'image',
+          'ridePrice',
+          'rentPrice',
+          'available',
+          'hidden',
+          'scenePreset',
+          'sortOrder',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.details is string && data.details.size() >= 10 && data.details.size() <= 800
+        && isValidImageString(data.image)
+        && isValidPrice(data.ridePrice)
+        && isValidPrice(data.rentPrice)
+        && data.available is bool
+        && data.hidden is bool
+        && data.scenePreset in [
+          'graffiti-drift',
+          'mountain-hairpin',
+          'illustrated-turn',
+          'yellow-jump',
+          'standard'
+        ]
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBookingRequest(data) {
+      return data.keys().hasAll([
+          'userId',
+          'email',
+          'type',
+          'carId',
+          'carName',
+          'name',
+          'phone',
+          'date',
+          'time',
+          'returnDate',
+          'pickup',
+          'message',
+          'status',
+          'adminNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'email',
+          'type',
+          'carId',
+          'carName',
+          'name',
+          'phone',
+          'date',
+          'time',
+          'returnDate',
+          'pickup',
+          'message',
+          'status',
+          'adminNote',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.type in ['ride', 'rent']
+        && isValidId(data.carId)
+        && data.carName is string && data.carName.size() >= 1 && data.carName.size() <= 100
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 32
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.time is string && data.time.size() == 5 && data.time.matches('^\\d{2}:\\d{2}$')
+        && data.returnDate is string && data.returnDate.size() <= 10
+        && (
+          (data.type == 'ride' && data.returnDate == '')
+          || (
+            data.type == 'rent'
+            && data.returnDate.size() == 10
+            && data.returnDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+            && data.returnDate >= data.date
+          )
+        )
+        && data.pickup is string && data.pickup.size() >= 2 && data.pickup.size() <= 200
+        && data.message is string && data.message.size() <= 1000
+        && data.status in ['Pending', 'Approved', 'Rejected', 'Completed', 'Cancelled']
+        && data.adminNote is string && data.adminNote.size() <= 600
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Cars collection: visitors may read visible cars; only Google-verified admin can manage
+    match /cars/{carId} {
+      allow get: if isValidId(carId) && (resource.data.hidden == false || isAdmin());
+      allow list: if resource.data.hidden == false || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(carId)
+        && isValidCar(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(carId)
+        && isValidCar(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'details',
+          'image',
+          'ridePrice',
+          'rentPrice',
+          'available',
+          'hidden',
+          'scenePreset',
+          'sortOrder',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(carId);
+    }
+
+    // Customer profiles: users can read ONLY their own profile; admin can read all; writes are server-only
+    match /customers/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Username lookup index: strictly server-side (Admin SDK only), never readable or writable by clients
+    match /usernames/{username} {
+      allow read, write: if false;
+    }
+
+    function matchesAuthEmail(email) {
+      return (request.auth.token.email != null && email == request.auth.token.email)
+        || (
+          exists(/databases/$(database)/documents/customers/$(request.auth.uid))
+          && email == get(/databases/$(database)/documents/customers/$(request.auth.uid)).data.email
+        );
+    }
+
+    // Requests collection: PII-isolated — signed-in users see/cancel only their own pending requests; admin manages all
+    match /requests/{requestId} {
+      allow get: if isValidId(requestId) && isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn()
+        && isValidId(requestId)
+        && isValidBookingRequest(incoming())
+        && incoming().userId == request.auth.uid
+        && matchesAuthEmail(incoming().email)
+        && incoming().status == 'Pending'
+        && incoming().adminNote == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/cars/$(incoming().carId));
+      allow update: if isSignedIn()
+        && isValidId(requestId)
+        && isValidBookingRequest(incoming())
+        && incoming().userId == existing().userId
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'adminNote',
+              'updatedAt'
+            ])
+          )
+          || (
+            existing().userId == request.auth.uid
+            && existing().status == 'Pending'
+            && incoming().status == 'Cancelled'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(requestId);
+    }
+
+    // Startup connectivity test doc (non-sensitive ping)
+    match /test/connection {
+      allow read: if true;
+      allow write: if false;
+    }
+  }
+}

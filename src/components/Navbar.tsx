@@ -10,15 +10,18 @@ export interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
+  { id: 'fleet-showcase', label: 'Fleet' },
+  { id: 'about', label: 'About' },
   { id: 'collection', label: 'Collection' },
-  { id: 'engineering', label: 'Engineering' },
   { id: 'play-zone', label: 'Play Zone' },
   { id: 'experience', label: 'Experience' },
-  { id: 'about', label: 'About' },
 ];
 
 interface NavbarProps {
   activeSectionId: string;
+  currentRoute: '/' | '/my-requests' | '/admin';
+  isAdmin: boolean;
+  userEmail: string | null;
   isDarkTheme: boolean;
   audioEnabled: boolean;
   blueprintMode: boolean;
@@ -27,6 +30,7 @@ interface NavbarProps {
   onToggleBlueprint: () => void;
   onToggleJourney: () => void;
   onNavigate: (sectionId: string) => void;
+  onNavigateRoute: (route: '/' | '/my-requests' | '/admin') => void;
   onOpenContact: () => void;
 }
 
@@ -36,6 +40,9 @@ interface NavbarProps {
  */
 export const Navbar: React.FC<NavbarProps> = ({
   activeSectionId,
+  currentRoute,
+  isAdmin,
+  userEmail,
   isDarkTheme,
   audioEnabled,
   blueprintMode,
@@ -44,6 +51,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onToggleBlueprint,
   onToggleJourney,
   onNavigate,
+  onNavigateRoute,
   onOpenContact,
 }) => {
   const [scrolled, setScrolled] = useState(false);
@@ -96,7 +104,12 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   const handleLinkClick = (id: string) => {
     setMobileOpen(false);
-    onNavigate(id);
+    if (currentRoute !== '/') {
+      onNavigateRoute('/');
+      window.setTimeout(() => onNavigate(id), 80);
+    } else {
+      onNavigate(id);
+    }
   };
 
   const darkHeader = isDarkTheme || blueprintMode;
@@ -156,9 +169,11 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             {NAV_ITEMS.map((item) => {
               const isActive =
-                activeSectionId === item.id ||
-                (item.id === 'experience' &&
-                  ['machine', 'experience', 'process'].includes(activeSectionId));
+                currentRoute === '/' &&
+                (activeSectionId === item.id ||
+                  (item.id === 'about' && ['about', 'services'].includes(activeSectionId)) ||
+                  (item.id === 'experience' &&
+                    ['machine', 'experience', 'process'].includes(activeSectionId)));
               return (
                 <a
                   key={item.id}
@@ -185,6 +200,38 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </a>
               );
             })}
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                onNavigateRoute('/my-requests');
+              }}
+              className={`relative py-1.5 text-[13px] font-medium tracking-tight transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                currentRoute === '/my-requests' ? textColor : `${mutedColor} hover:${textColor}`
+              }`}
+            >
+              <span>My Requests</span>
+              <span
+                aria-hidden="true"
+                className={`absolute left-0 right-0 -bottom-0.5 h-[2px] bg-[#F45116] rounded-full transition-transform duration-300 origin-left ${
+                  currentRoute === '/my-requests' ? 'scale-x-100' : 'scale-x-0'
+                }`}
+              />
+            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onNavigateRoute('/admin');
+                }}
+                className={`relative py-1.5 text-[13px] font-semibold tracking-tight transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  currentRoute === '/admin' ? 'text-[#F45116]' : 'text-[#F45116]/90 hover:text-[#F45116]'
+                }`}
+              >
+                <span>Admin</span>
+              </button>
+            )}
           </nav>
 
           {/* Zone 3: Sound, Blueprint & Contact Action */}
@@ -308,11 +355,44 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <span className="font-mono-tabular text-xs text-[#F45116]">
                   0{index + 1}
                 </span>
-                <span className="font-display text-4xl font-extrabold tracking-tight group-hover:text-[#F45116] transition-colors">
+                <span className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight group-hover:text-[#F45116] transition-colors">
                   {item.label}
                 </span>
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                onNavigateRoute('/my-requests');
+              }}
+              className="flex items-baseline gap-4 text-left py-2 group"
+            >
+              <span className="font-mono-tabular text-xs text-[#F45116]">06</span>
+              <span className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight group-hover:text-[#F45116] transition-colors">
+                My Requests
+              </span>
+            </button>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileOpen(false);
+                  onNavigateRoute('/admin');
+                }}
+                className="flex items-baseline gap-4 text-left py-2 group"
+              >
+                <span className="font-mono-tabular text-xs text-[#F45116]">07</span>
+                <span className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#F45116]">
+                  Admin Panel
+                </span>
+              </button>
+            )}
+            {userEmail && (
+              <p className="text-xs text-[#F5F1EA]/55 pt-2 font-mono-tabular">
+                Signed in as {userEmail}
+              </p>
+            )}
           </div>
 
           <div className="pt-6 border-t border-[#F5F1EA]/15 flex items-center justify-between gap-4">
